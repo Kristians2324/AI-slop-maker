@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentary Studio</title>
+  <link rel="stylesheet" href="/static/styles.css?v=6">
+</head>
+<body>
+
+<aside>
+  <div class="app-header">
+    <div class="app-logo">
+      <div class="logo-mark">DS</div>
+      <span>Studio</span>
+    </div>
+    <button class="btn-ghost" onclick="openSettings()" title="Settings">Settings</button>
+  </div>
+  <div class="side-label">Projects</div>
+  <div class="ep-list" id="projList"></div>
+</aside>
+
+<main>
+  <!-- Persistent Live App Progress Banner (Visible across ALL tabs & during Stage 1-2 AI prep + Stage 3-5 GPU render!) -->
+  <div class="global-progress-banner" id="globalProgressBanner" style="display:none;">
+    <div class="gp-row">
+      <div class="gp-left">
+        <span class="gp-pulse"></span>
+        <div>
+          <div class="gp-title" id="gpTitle">Working...</div>
+          <div class="gp-sub" id="gpSub">Starting pipeline...</div>
+        </div>
+      </div>
+      <div class="gp-right">
+        <span class="gp-pct" id="gpPct">0%</span>
+        <button class="btn-cancel" id="gpCancelBtn" style="padding: 6px 13px; font-size: 12px;" onclick="cancelJob()">Cancel</button>
+      </div>
+    </div>
+    <div class="pbar-bg gp-bar"><div class="pbar-fill shimmer" id="gpFill" style="width: 0%;"></div></div>
+  </div>
+
+  <div class="workspace" id="projectView" style="display:none;">
+
+    <!-- Error Notice (Hidden Unless Needed) -->
+    <div class="alert-error" id="errorBanner">
+      <div class="row" style="justify-content: space-between;">
+        <strong style="font-size: 13.5px; color: #f87171;" id="errTitle">Something went wrong</strong>
+        <div class="row">
+          <button class="btn-secondary" id="btnRetryFailed" onclick="retryFailedAction()">Try Again</button>
+          <button class="btn-ghost" onclick="dismissError()">Dismiss</button>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: var(--muted); margin-top: 6px;" id="errDetail"></div>
+    </div>
+
+    <!-- Clean Episode Title & Navigation -->
+    <div class="top-head">
+      <h1 class="ep-heading" id="projHeaderTitle">Episode</h1>
+      <div class="nav-bar">
+        <div class="segmented">
+          <button class="seg-item active" id="viewTabOverview" onclick="setViewTab('overview')">Preview</button>
+          <button class="seg-item" id="viewTabScript" onclick="setViewTab('script')">Script</button>
+          <button class="seg-item" id="viewTabLogs" onclick="setViewTab('logs')">Activity</button>
+        </div>
+
+        <div class="segmented" id="pairFormatSwitch" style="display:none;">
+          <button class="seg-item active" id="tabLong" onclick="switchPairTab('long')">Full Video</button>
+          <button class="seg-item" id="tabShort" onclick="switchPairTab('short')">Short</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: PREVIEW -->
+    <div id="paneOverview">
+
+      <!-- Unified Hero Stage Card (Switches cleanly between GO -> LIVE PROGRESS -> VIDEO PLAYER) -->
+      <div class="stage-card">
+
+        <!-- State 1: Ready / Resume ("Go" or "Continue") — NO Cancel Button Here -->
+        <div class="launch-box" id="stateReadyBox" style="display:none;">
+          <h2 id="readyHeadingTxt">Ready to create</h2>
+          <p id="readyDescTxt">Your script and archival images are prepared. Click Go to automatically build both your Full Video and Short.</p>
+          <button class="btn-go" id="btnGoLabel" onclick="startBuild()">▶ &nbsp;Go</button>
+        </div>
+
+        <!-- State 2: Building in Progress — Cancel Button ONLY Appears Here -->
+        <div class="build-box" id="stateBuildingBox" style="display:none;">
+          <div class="build-top">
+            <div>
+              <div class="build-title" id="buildHeadline">Creating video...</div>
+              <div class="build-sub" id="buildSubline">Starting up...</div>
+            </div>
+            <div class="row" style="gap: 12px;">
+              <span class="pct-badge" id="buildPctBadge">0%</span>
+              <button class="btn-cancel" onclick="cancelJob()">Cancel</button>
+            </div>
+          </div>
+          <div class="pbar-bg" style="height: 11px;"><div class="pbar-fill shimmer" id="pbar" style="width: 0%;"></div></div>
+          <div class="step-pills">
+            <div class="step-pill" id="sp1">1. Voiceover</div>
+            <div class="step-pill" id="sp2">2. Subtitles</div>
+            <div class="step-pill" id="sp3">3. Animation</div>
+            <div class="step-pill" id="sp4">4. Final Video</div>
+          </div>
+        </div>
+
+        <!-- State 3: Finished Video Player -->
+        <div class="player-layout" id="stateFinishedBox" style="display:none;">
+          <div>
+            <video id="videoPlayer" controls></video>
+          </div>
+          <div class="side-deliver">
+            <img id="thumbImg" class="thumb-preview" style="display:none;" alt="Thumbnail">
+            <div id="rebuildNotice" style="display:none; font-size: 12px; color: #fbbf24; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.28); padding: 8px 10px; border-radius: 8px; text-align: center;">
+              Edits saved — click <strong>Rebuild</strong> to update video
+            </div>
+            <div class="deliver-actions">
+              <button class="btn-secondary" onclick="copyValue('ytTitleHidden', this)">Copy Title</button>
+              <button class="btn-secondary" onclick="copyValue('ytDescHidden', this)">Copy Description</button>
+              <button class="btn-secondary" onclick="copyValue('ytTagsHidden', this)">Copy Tags</button>
+              <button class="btn-secondary" onclick="openOutputFolder()">Open Folder</button>
+              <button class="btn-secondary" onclick="uploadToYouTubePrivate(false)">Upload to YouTube</button>
+              <button class="btn-secondary" id="btnUploadPair" style="display:none;" onclick="uploadToYouTubePrivate(true)">Upload Pair</button>
+            </div>
+            <button class="btn-ghost" style="font-size: 12px; justify-content: center;" onclick="startBuild(true)">Rebuild</button>
+            <div id="ytReceiptLink" style="font-size: 12.5px; text-align: center;"></div>
+          </div>
+        </div>
+
+        <!-- Live Voiceover Preview (Visible as soon as Stage 1 Voiceover finishes, before Final Video is done!) -->
+        <div id="earlyVoiceWrap" style="display:none; margin-top: 16px; padding: 12px 16px; background: var(--card-2); border-radius: 10px; border: 1px solid var(--border);">
+          <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">Saved Voiceover Preview</div>
+          <audio id="earlyVoicePlayer" controls style="width: 100%; height: 34px;"></audio>
+        </div>
+
+        <input type="hidden" id="ytTitleHidden">
+        <input type="hidden" id="ytTagsHidden">
+        <textarea id="ytDescHidden" style="display:none;"></textarea>
+      </div>
+
+      <!-- Clean Images Grid -->
+      <div class="section-card">
+        <div class="section-hdr">
+          <h3 class="section-title">Images</h3>
+        </div>
+        <div class="img-grid" id="photoGrid"></div>
+        <input type="file" id="hiddenPhotoUpload" accept="image/*" style="display:none;" onchange="handleLocalPhotoUpload(event)">
+      </div>
+
+    </div>
+
+    <!-- TAB 2: SCRIPT -->
+    <div id="paneScript" style="display:none;">
+      <div class="section-card">
+        <div class="section-hdr">
+          <h3 class="section-title">Script</h3>
+          <div class="row">
+            <button class="btn-secondary" id="btnToggleEdit" onclick="toggleEditMode()">Edit</button>
+            <button class="btn-go" id="btnSaveEdits" style="display:none; padding: 8px 18px; font-size: 13px;" onclick="saveProjectEdits()">Save</button>
+          </div>
+        </div>
+        <div class="scene-list" id="beatsContainer"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ACTIVITY -->
+    <div id="paneLogs" style="display:none;">
+      <div class="section-card">
+        <div class="section-hdr">
+          <h3 class="section-title">Activity</h3>
+          <button class="btn-ghost" onclick="clearLogs()">Clear</button>
+        </div>
+        <div class="log-terminal" id="logBox"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- REPLACE IMAGE MODAL -->
+<div class="modal-bg" id="archiveModal" onclick="if(event.target===this)closeArchiveModal()">
+  <div class="modal wide">
+    <div class="row" style="justify-content: space-between; margin-bottom: 14px;">
+      <strong>Replace Image</strong>
+      <div class="row">
+        <button class="btn-secondary" onclick="triggerLocalUploadFromModal()">Upload File</button>
+        <button class="btn-ghost" onclick="closeArchiveModal()">Close</button>
+      </div>
+    </div>
+    <div class="row" style="flex-wrap: nowrap;">
+      <input type="text" id="archiveQueryInput" placeholder="Search historical photos..." onkeydown="if(event.key==='Enter')execArchiveSearch()">
+      <button class="btn-secondary" id="btnArchiveSearch" onclick="execArchiveSearch()">Search</button>
+    </div>
+    <div id="archiveStatusTxt" style="font-size: 12px; color: var(--muted); margin-top: 10px;"></div>
+    <div class="search-grid" id="archiveResultsGrid"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="row" style="justify-content: space-between; margin-bottom: 16px;">
+      <strong>Settings</strong>
+      <button class="btn-ghost" onclick="closeSettings()">Close</button>
+    </div>
+    <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px;">
+      <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+        <input type="checkbox" id="chkPauseStages" onchange="togglePauseStagesSetting()" style="width: auto; margin-top: 3px;">
+        <div>
+          <div style="font-size: 13.5px; font-weight: 600;">Pause after each stage for review</div>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 3px;">Leave off for hands-free automation while away. Turn on to pause after Voiceover and Animation so you can verify each step before continuing.</div>
+        </div>
+      </label>
+    </div>
+    <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px;">
+      <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 4px;">YouTube Account</div>
+      <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 12px;" id="ytAuthStatusTxt">Connect once to upload Private drafts in one click.</div>
+      <div class="row">
+        <button class="btn-secondary" onclick="authorizeYouTube()">Connect YouTube</button>
+        <button class="btn-ghost" style="font-size: 12px;" onclick="openYouTubeSetupGuide()">Setup Guide &amp; Folder</button>
+      </div>
+    </div>
+    <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border);">
+      <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
+        <div style="font-size: 13.5px; font-weight: 600;">System Health &amp; Storage</div>
+        <div class="row" style="gap: 6px;">
+          <button class="btn-secondary" style="padding: 6px 11px; font-size: 12px;" onclick="runDoctorCheck(this)">Verify System</button>
+          <button class="btn-ghost" style="padding: 6px 10px; font-size: 12px;" onclick="cleanTempStorage(this)">Free Temp Space</button>
+        </div>
+      </div>
+      <div id="doctorOutput" style="font-size: 12px; color: var(--muted); line-height: 1.55;">
+        Zero background CPU/GPU usage when idle. Click <strong>Verify System</strong> anytime to test RTX 5080 NVENC, voice models, and disk space.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js?v=6"></script>
+</body>
+</html>

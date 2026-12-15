@@ -1,0 +1,26 @@
+# Virtual environments & Python bytecode
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets, OAuth tokens, local settings & runtime logs (NEVER commit!)
+credentials/
+*.secret*
+*client_secrets*.json
+*token*.json
+
+# Creator-specific local channel memory, branding & personal project episodes
+# (Users copy CHANNEL_MEMORY.example.md -> CHANNEL_MEMORY.md for their own creative vision)
+CHANNEL_MEMORY.md
+assets/branding/*.png
+assets/branding/*.jpg
+projects/*/
+
+# Large downloadable model binaries
+models/
+
+# Heavy regenerable media & temporary files
+*.mp4
+*.m4a
+*.tmp

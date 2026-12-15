@@ -1,0 +1,554 @@
+"""
+Mission Control HTTP & REST Server (`studio/server.py`).
+
+Serves `studio/static/` (`index.html`, `styles.css`, `app.js`) and exposes endpoints for:
+  • Real-time Agent <-> Browser Telemetry (`/api/status`, `/api/agent/push`)
+  • Dual-Format (`16:9` + `9:16`) Project Inspection & Editing (`/api/projects/...`)
+  • Interactive 5-Archive Visual Asset Browser & Local Photo Upload (`/api/archives/search`, `/api/projects/{slug}/photos/...`)
+  • Zero-Token Local GPU Rendering & `<0.3s` Emergency Cancel (`/api/jobs/...`)
+  • Local YouTube OAuth Status & 1-Click Private Upload (`/api/youtube/...`)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+from io import BytesIO
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from aiohttp import web
+from PIL import Image
+
+from pipeline.assets.multi_source_fetcher import (
+    download_candidate_to_png,
+    search_archives,
+)
+from pipeline.config import ASSETS_DIR, CREDENTIALS_DIR, PROJECTS_DIR, WORKSPACE_DIR
+from pipeline.distribution.youtube_uploader import check_youtube_auth_health
+from pipeline.qa.system_doctor import clean_workspace_temp_caches, run_system_doctor
+from pipeline.scripting.script_generator import (
+    build_youtube_chapters_and_credits,
+    derive_companion_short_from_longform,
+)
+from run_pipeline import is_master_output_up_to_date
+from studio.supervisor import SUPERVISOR
+from studio.worker import SETTINGS_PATH, load_settings
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+def save_settings(new_data: Dict[str, Any]) -> Dict[str, Any]:
+    merged = load_settings()
+    for k in ("llm_provider", "gemini_api_key", "gemini_model", "openai_base_url", "openai_api_key", "openai_model"):
+        if k in new_data:
+            merged[k] = str(new_data[k]).strip()
+    if "pause_between_stages" in new_data:
+        merged["pause_between_stages"] = bool(new_data["pause_between_stages"])
+    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS_PATH.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+    return merged
+
+
+def inspect_project(project_dir: Path) -> Optional[Dict[str, Any]]:
+    spec_path = project_dir / "project.json"
+    if not spec_path.exists():
+        return None
+    try:
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+    slug = project_dir.name
+    aspect = spec.get("aspect", "9:16")
+    out_dir = project_dir / "output"
+    arch_dir = project_dir / "archival"
+    renders_dir = project_dir / "renders"
+    audio_dir = project_dir / "audio"
+
+    master_16x9 = out_dir / "final_video_16x9.mp4"
+    master_short = out_dir / "final_short.mp4"
+    final_video_rel = None
+    if aspect == "16:9" and master_16x9.exists():
+        final_video_rel = f"/projects/{slug}/output/final_video_16x9.mp4?t={int(master_16x9.stat().st_mtime)}"
+    elif master_short.exists():
+        final_video_rel = f"/projects/{slug}/output/final_short.mp4?t={int(master_short.stat().st_mtime)}"
+
+    thumb_p = out_dir / "thumbnail.png"
+    qa_sheet_p = out_dir / "qa_contact_sheet.jpg"
+    qa_rep_p = out_dir / "qa_report.json"
+    yt_rec_p = out_dir / "youtube_upload_receipt.json"
+    voice_p = audio_dir / "voiceover.wav"
+
+    qa_report = None
+    if qa_rep_p.exists():
+        try:
+            qa_report = json.loads(qa_rep_p.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
+    yt_receipt = None
+    if yt_rec_p.exists():
+        try:
+            yt_receipt = json.loads(yt_rec_p.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
+    credits_map = {}
+    cred_p = arch_dir / "credits.json"
+    if cred_p.exists():
+        try:
+            credits_map = json.loads(cred_p.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
+    photos_status = []
+    for key, query in (spec.get("archival_queries") or {}).items():
+        img_file = arch_dir / f"{key}.png"
+        photos_status.append(
+            {
+                "key": key,
+                "query": query,
+                "exists": img_file.exists(),
+                "url": f"/projects/{slug}/archival/{key}.png?t={int(img_file.stat().st_mtime)}" if img_file.exists() else None,
+                "credit": credits_map.get(key),
+            }
+        )
+
+    beats_out = []
+    for idx, b in enumerate(spec.get("beats", [])):
+        bid = int(b.get("id", idx))
+        clip_p = renders_dir / f"beat_{bid:02d}.mp4"
+        b_copy = dict(b)
+        b_copy["clip_ready"] = clip_p.exists()
+        b_copy["clip_url"] = f"/projects/{slug}/renders/beat_{bid:02d}.mp4?t={int(clip_p.stat().st_mtime)}" if clip_p.exists() else None
+        beats_out.append(b_copy)
+
+    companion_slug = spec.get("companion_slug", "")
+    companion_exists = bool(companion_slug and (PROJECTS_DIR / companion_slug / "project.json").exists())
+    companion_has_video = False
+    if companion_exists:
+        c_out = PROJECTS_DIR / companion_slug / "output"
+        companion_has_video = (c_out / "final_video_16x9.mp4").exists() or (c_out / "final_short.mp4").exists()
+
+    needs_rebuild = bool(final_video_rel) and not is_master_output_up_to_date(project_dir)
+
+    return {
+        "slug": slug,
+        "pair_id": spec.get("pair_id", ""),
+        "companion_slug": companion_slug if companion_exists else "",
+        "companion_has_video": companion_has_video,
+        "needs_rebuild": needs_rebuild,
+        "title": spec.get("title", slug),
+        "aspect": aspect,
+        "style": spec.get("style", "vox_archival"),
+        "series_tag": spec.get("series_tag", ""),
+        "description": spec.get("description", ""),
+        "youtube_ready_description": build_youtube_chapters_and_credits(project_dir, spec),
+        "tags": spec.get("tags", []),
+        "thumbnail_photo": spec.get("thumbnail_photo", ""),
+        "thumbnail_top": spec.get("thumbnail_top", ""),
+        "thumbnail_accent": spec.get("thumbnail_accent", ""),
+        "total_duration_sec": spec.get("total_duration_sec"),
+        "beats_count": len(beats_out),
+        "rendered_beats_count": sum(1 for b in beats_out if b["clip_ready"]),
+        "beats": beats_out,
+        "photos": photos_status,
+        "voiceover_url": f"/projects/{slug}/audio/voiceover.wav?t={int(voice_p.stat().st_mtime)}" if voice_p.exists() else None,
+        "final_video_url": final_video_rel,
+        "thumbnail_url": f"/projects/{slug}/output/thumbnail.png?t={int(thumb_p.stat().st_mtime)}" if thumb_p.exists() else None,
+        "qa_sheet_url": f"/projects/{slug}/output/qa_contact_sheet.jpg?t={int(qa_sheet_p.stat().st_mtime)}" if qa_sheet_p.exists() else None,
+        "qa_report": qa_report,
+        "youtube_receipt": yt_receipt,
+    }
+
+
+routes = web.RouteTableDef()
+
+
+@routes.get("/")
+async def index_page(_req: web.Request) -> web.FileResponse:
+    return web.FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
+
+
+@routes.get("/api/status")
+async def api_status(_req: web.Request) -> web.Response:
+    return web.json_response(SUPERVISOR.to_dict())
+
+
+@routes.post("/api/agent/push")
+async def api_agent_push(req: web.Request) -> web.Response:
+    body = await req.json()
+    state = SUPERVISOR.apply_agent_push(body)
+    return web.json_response(state)
+
+
+@routes.post("/api/error/dismiss")
+async def api_dismiss_error(_req: web.Request) -> web.Response:
+    SUPERVISOR.dismiss_error()
+    return web.json_response({"ok": True})
+
+
+@routes.post("/api/logs/clear")
+async def api_clear_logs(_req: web.Request) -> web.Response:
+    SUPERVISOR.clear_logs()
+    return web.json_response({"ok": True})
+
+
+@routes.get("/api/settings")
+async def api_get_settings(_req: web.Request) -> web.Response:
+    return web.json_response(load_settings())
+
+
+@routes.post("/api/settings")
+async def api_save_settings(req: web.Request) -> web.Response:
+    body = await req.json()
+    return web.json_response({"ok": True, "settings": save_settings(body)})
+
+
+@routes.get("/api/sfx")
+async def api_list_sfx(_req: web.Request) -> web.Response:
+    sfx_dir = ASSETS_DIR / "sfx_library"
+    items = []
+    if sfx_dir.exists():
+        for p in sorted(sfx_dir.glob("*.wav")):
+            items.append({"name": p.stem, "url": f"/assets/sfx_library/{p.name}"})
+    return web.json_response({"sfx": items})
+
+
+@routes.get("/api/youtube/status")
+async def api_youtube_status(_req: web.Request) -> web.Response:
+    loop = asyncio.get_running_loop()
+    health = await loop.run_in_executor(None, check_youtube_auth_health)
+    return web.json_response(health)
+
+
+@routes.post("/api/youtube/open_guide")
+async def api_youtube_open_guide(_req: web.Request) -> web.Response:
+    CREDENTIALS_DIR.mkdir(parents=True, exist_ok=True)
+    guide = WORKSPACE_DIR / "YOUTUBE_SETUP_GUIDE.md"
+    if os.name == "nt":
+        subprocess.Popen(["explorer.exe", str(CREDENTIALS_DIR.resolve())])
+        if guide.exists():
+            os.startfile(str(guide.resolve()))  # type: ignore[attr-defined]
+    return web.json_response({"ok": True})
+
+
+@routes.get("/api/doctor")
+async def api_system_doctor(_req: web.Request) -> web.Response:
+    loop = asyncio.get_running_loop()
+    report = await loop.run_in_executor(None, run_system_doctor)
+    return web.json_response(report)
+
+
+@routes.post("/api/cleanup_temp")
+async def api_cleanup_temp(_req: web.Request) -> web.Response:
+    if SUPERVISOR.is_busy():
+        return web.json_response({"error": "Wait until the current build finishes before cleaning temp files."}, status=409)
+    loop = asyncio.get_running_loop()
+    result = await loop.run_in_executor(None, clean_workspace_temp_caches)
+    return web.json_response({"ok": True, **result})
+
+
+@routes.post("/api/youtube/auth")
+async def api_youtube_auth(_req: web.Request) -> web.Response:
+    if not (CREDENTIALS_DIR / "client_secrets.json").exists():
+        return web.json_response(
+            {"error": "Missing credentials/client_secrets.json. Follow the step-by-step YouTube OAuth guide first."},
+            status=400,
+        )
+    subprocess.Popen([sys.executable, str(WORKSPACE_DIR / "run_pipeline.py"), "--auth-youtube"], cwd=str(WORKSPACE_DIR))
+    return web.json_response({"ok": True, "message": "Opened Google sign-in in your browser."})
+
+
+@routes.get("/api/projects")
+async def api_list_projects(_req: web.Request) -> web.Response:
+    PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+    items = []
+    for d in sorted(PROJECTS_DIR.iterdir(), reverse=True):
+        if not d.is_dir():
+            continue
+        sp = d / "project.json"
+        if not sp.exists():
+            continue
+        try:
+            raw = json.loads(sp.read_text(encoding="utf-8"))
+            has_vid = (d / "output" / "final_short.mp4").exists() or (d / "output" / "final_video_16x9.mp4").exists()
+            items.append(
+                {
+                    "slug": d.name,
+                    "pair_id": raw.get("pair_id", ""),
+                    "companion_slug": raw.get("companion_slug", ""),
+                    "title": raw.get("title", d.name),
+                    "aspect": raw.get("aspect", "9:16"),
+                    "duration_sec": raw.get("total_duration_sec"),
+                    "beats_count": len(raw.get("beats", [])),
+                    "has_video": has_vid,
+                }
+            )
+        except Exception:
+            continue
+    return web.json_response({"projects": items})
+
+
+@routes.get("/api/projects/{slug}")
+async def api_get_project(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    info = inspect_project(PROJECTS_DIR / slug)
+    if not info:
+        return web.json_response({"error": "Project not found"}, status=404)
+    return web.json_response(info)
+
+
+@routes.post("/api/projects/{slug}/save")
+async def api_save_project(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    proj_dir = PROJECTS_DIR / slug
+    sp = proj_dir / "project.json"
+    if not sp.exists():
+        return web.json_response({"error": "Project not found"}, status=404)
+
+    body = await req.json()
+    spec = json.loads(sp.read_text(encoding="utf-8"))
+
+    for field in ("title", "description", "series_tag", "aspect", "thumbnail_photo", "thumbnail_top", "thumbnail_accent"):
+        if field in body:
+            spec[field] = body[field]
+
+    if "beats" in body and isinstance(body["beats"], list):
+        existing_by_id = {int(b.get("id", i)): b for i, b in enumerate(spec.get("beats", []))}
+        updated_beats = []
+        for idx, incoming in enumerate(body["beats"]):
+            bid = int(incoming.get("id", idx))
+            merged = dict(existing_by_id.get(bid, {}))
+            for k in ("badge", "scene_type", "photo", "narration", "photo_caption", "doc_quote", "chart_title"):
+                if k in incoming and incoming[k] is not None:
+                    merged[k] = incoming[k]
+            merged["id"] = idx
+            updated_beats.append(merged)
+        spec["beats"] = updated_beats
+
+    sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Ensure master_checkpoint marks dirty if a rendered video already existed before this edit
+    if (proj_dir / "output").exists():
+        (proj_dir / "output" / "master_checkpoint.json").write_text(json.dumps({"sig": "dirty_after_edit"}), encoding="utf-8")
+    return web.json_response({"ok": True, "project": inspect_project(proj_dir)})
+
+
+# ---------------------------------------------------------------------------
+# 5-ARCHIVE VISUAL SEARCH & 1-CLICK PHOTO SWAP / LOCAL UPLOAD
+# ---------------------------------------------------------------------------
+
+@routes.get("/api/archives/search")
+async def api_search_archives(req: web.Request) -> web.Response:
+    query = req.query.get("q", "").strip()
+    source = req.query.get("source", "all").strip()
+    if not query:
+        return web.json_response({"results": []})
+    loop = asyncio.get_running_loop()
+    results = await loop.run_in_executor(None, lambda: search_archives(query, source=source, limit_per_source=4))
+    return web.json_response({"query": query, "source": source, "results": results})
+
+
+def _sync_photo_to_companion(proj_dir: Path, key: str, dest_png: Path, credit_meta: dict) -> None:
+    try:
+        spec = json.loads((proj_dir / "project.json").read_text(encoding="utf-8"))
+        comp_slug = spec.get("companion_slug", "")
+        if not comp_slug:
+            return
+        comp_dir = PROJECTS_DIR / comp_slug
+        comp_spec_p = comp_dir / "project.json"
+        if not comp_spec_p.exists():
+            return
+        comp_spec = json.loads(comp_spec_p.read_text(encoding="utf-8"))
+        if key in (comp_spec.get("archival_queries") or {}):
+            comp_arch = comp_dir / "archival"
+            comp_arch.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dest_png, comp_arch / f"{key}.png")
+            c_cred_p = comp_arch / "credits.json"
+            c_creds = json.loads(c_cred_p.read_text(encoding="utf-8")) if c_cred_p.exists() else {}
+            c_creds[key] = credit_meta
+            c_cred_p.write_text(json.dumps(c_creds, indent=2, ensure_ascii=False), encoding="utf-8")
+            if (comp_dir / "output").exists():
+                (comp_dir / "output" / "master_checkpoint.json").write_text(json.dumps({"sig": "dirty_after_photo_swap"}), encoding="utf-8")
+    except Exception:
+        pass
+
+
+@routes.post("/api/projects/{slug}/photos/{key}/select")
+async def api_select_archive_photo(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    key = req.match_info["key"]
+    proj_dir = PROJECTS_DIR / slug
+    if not (proj_dir / "project.json").exists():
+        return web.json_response({"error": "Project not found"}, status=404)
+
+    candidate = await req.json()
+    dest_png = proj_dir / "archival" / f"{key}.png"
+    loop = asyncio.get_running_loop()
+    try:
+        meta = await loop.run_in_executor(None, lambda: download_candidate_to_png(candidate, dest_png))
+    except Exception as exc:
+        return web.json_response({"error": f"Failed to download selected image: {exc}"}, status=400)
+
+    cred_p = proj_dir / "archival" / "credits.json"
+    creds = json.loads(cred_p.read_text(encoding="utf-8")) if cred_p.exists() else {}
+    creds[key] = meta
+    cred_p.write_text(json.dumps(creds, indent=2, ensure_ascii=False), encoding="utf-8")
+    if (proj_dir / "output").exists():
+        (proj_dir / "output" / "master_checkpoint.json").write_text(json.dumps({"sig": "dirty_after_photo_swap"}), encoding="utf-8")
+    _sync_photo_to_companion(proj_dir, key, dest_png, meta)
+
+    SUPERVISOR.add_log(f"[Archival] Updated '{key}.png' from {meta['archive_label']} ({meta['license']})", level="ASSET")
+    return web.json_response({"ok": True, "credit": meta, "project": inspect_project(proj_dir)})
+
+
+@routes.post("/api/projects/{slug}/photos/{key}/upload")
+async def api_upload_local_photo(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    key = req.match_info["key"]
+    proj_dir = PROJECTS_DIR / slug
+    if not (proj_dir / "project.json").exists():
+        return web.json_response({"error": "Project not found"}, status=404)
+
+    reader = await req.multipart()
+    part = await reader.next()
+    if part is None:
+        return web.json_response({"error": "No image file uploaded"}, status=400)
+    raw_bytes = await part.read(decode=False)
+
+    try:
+        pil_img = Image.open(BytesIO(raw_bytes)).convert("RGB")
+        if max(pil_img.width, pil_img.height) > 1920:
+            pil_img.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
+        dest_png = proj_dir / "archival" / f"{key}.png"
+        dest_png.parent.mkdir(parents=True, exist_ok=True)
+        pil_img.save(dest_png, "PNG")
+    except Exception as exc:
+        return web.json_response({"error": f"Invalid image file: {exc}"}, status=400)
+
+    meta = {
+        "archive": "local_upload",
+        "archive_label": "User Local Upload",
+        "file_title": part.filename or f"{key}.png",
+        "license": "User Provided Asset",
+        "artist": "Creator Upload",
+        "source_url": "local",
+        "local_path": str(dest_png),
+    }
+    cred_p = proj_dir / "archival" / "credits.json"
+    creds = json.loads(cred_p.read_text(encoding="utf-8")) if cred_p.exists() else {}
+    creds[key] = meta
+    cred_p.write_text(json.dumps(creds, indent=2, ensure_ascii=False), encoding="utf-8")
+    if (proj_dir / "output").exists():
+        (proj_dir / "output" / "master_checkpoint.json").write_text(json.dumps({"sig": "dirty_after_photo_swap"}), encoding="utf-8")
+    _sync_photo_to_companion(proj_dir, key, dest_png, meta)
+
+    SUPERVISOR.add_log(f"[Archival] Uploaded custom image '{meta['file_title']}' for '{key}'", level="ASSET")
+    return web.json_response({"ok": True, "project": inspect_project(proj_dir)})
+
+
+# ---------------------------------------------------------------------------
+# WORKER JOB LAUNCH, CANCEL & HELPER ROUTES
+# ---------------------------------------------------------------------------
+
+@routes.post("/api/jobs/run_stage")
+async def api_run_stage(req: web.Request) -> web.Response:
+    body = await req.json()
+    slug = str(body.get("slug", "")).strip()
+    action = str(body.get("action", "render_full")).strip()
+    if not slug or not (PROJECTS_DIR / slug).exists():
+        return web.json_response({"error": "Valid project slug required."}, status=400)
+
+    cli = ["--action", action, "--project-slug", slug]
+    if body.get("companion_slug"):
+        cli.extend(["--companion-slug", str(body["companion_slug"])])
+    if body.get("photo_key"):
+        cli.extend(["--photo-key", str(body["photo_key"]), "--photo-query", str(body.get("photo_query", ""))])
+    if body.get("privacy"):
+        cli.extend(["--privacy", str(body["privacy"])])
+    if body.get("force_rebuild"):
+        cli.append("--force-rebuild")
+
+    try:
+        await SUPERVISOR.start_worker(cli, initial_slug=slug, action_meta=body)
+    except RuntimeError as exc:
+        return web.json_response({"error": str(exc)}, status=409)
+    return web.json_response({"ok": True})
+
+
+@routes.post("/api/jobs/create_standalone")
+async def api_create_standalone(req: web.Request) -> web.Response:
+    body = await req.json()
+    topic = str(body.get("topic", "")).strip()
+    if not topic:
+        return web.json_response({"error": "Enter a topic first."}, status=400)
+
+    cli = [
+        "--action", "new_dual_topic",
+        "--topic", topic,
+        "--series-tag", str(body.get("series_tag", "DOCUMENTARY FEATURE")),
+    ]
+    if body.get("pause_for_review", True):
+        cli.append("--pause-for-review")
+
+    try:
+        await SUPERVISOR.start_worker(cli, action_meta=body)
+    except RuntimeError as exc:
+        return web.json_response({"error": str(exc)}, status=409)
+    return web.json_response({"ok": True})
+
+
+@routes.post("/api/jobs/cancel")
+async def api_cancel_job(_req: web.Request) -> web.Response:
+    st = SUPERVISOR.cancel_now()
+    return web.json_response({"ok": True, "status": st})
+
+
+@routes.post("/api/projects/{slug}/derive_short")
+async def api_derive_short(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    src_dir = PROJECTS_DIR / slug
+    if not (src_dir / "project.json").exists():
+        return web.json_response({"error": "Source project not found"}, status=404)
+    new_dir, short_spec = derive_companion_short_from_longform(PROJECTS_DIR, src_dir)
+    src_spec = json.loads((src_dir / "project.json").read_text(encoding="utf-8"))
+    pair_id = src_spec.get("pair_id") or f"pair_{slug}"
+    src_spec["pair_id"] = pair_id
+    src_spec["companion_slug"] = new_dir.name
+    short_spec["pair_id"] = pair_id
+    short_spec["companion_slug"] = slug
+    (src_dir / "project.json").write_text(json.dumps(src_spec, indent=2, ensure_ascii=False), encoding="utf-8")
+    (new_dir / "project.json").write_text(json.dumps(short_spec, indent=2, ensure_ascii=False), encoding="utf-8")
+    SUPERVISOR.active_slug = new_dir.name
+    return web.json_response({"ok": True, "new_slug": new_dir.name})
+
+
+@routes.post("/api/projects/{slug}/open_folder")
+async def api_open_folder(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    target = PROJECTS_DIR / slug / "output"
+    if not target.exists():
+        target = PROJECTS_DIR / slug
+    if target.exists() and os.name == "nt":
+        subprocess.Popen(["explorer.exe", str(target.resolve())])
+    return web.json_response({"ok": True})
+
+
+def build_web_app() -> web.Application:
+    app = web.Application(client_max_size=40 * 1024 * 1024)
+    app.add_routes(routes)
+    STATIC_DIR.mkdir(parents=True, exist_ok=True)
+    PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    app.router.add_static("/static/", path=str(STATIC_DIR), show_index=False)
+    app.router.add_static("/projects/", path=str(PROJECTS_DIR), show_index=False)
+    app.router.add_static("/assets/", path=str(ASSETS_DIR), show_index=False)
+    return app
