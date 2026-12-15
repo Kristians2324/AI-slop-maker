@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 from pipeline.audio.tts_engine import resolve_project_voice_and_mood
+from pipeline.rendering.vox_archival_renderer import VALID_VISUAL_THEMES, resolve_visual_theme
 
 
 def verify_and_enrich_project(project_dir: Path, strict_images: bool = False) -> Dict[str, Any]:
@@ -36,7 +37,7 @@ def verify_and_enrich_project(project_dir: Path, strict_images: bool = False) ->
     errors: List[str] = []
     changed = False
 
-    # 1. Enforce nationality-matched Voice Profile & Subtle Music Mood
+    # 1. Enforce nationality-matched Voice Profile, Subtle Music Mood & Topic-Matched Visual Theme
     voice_profile, bgm_mood = resolve_project_voice_and_mood(project)
     if project.get("voice_profile") != voice_profile:
         project["voice_profile"] = voice_profile
@@ -44,6 +45,32 @@ def verify_and_enrich_project(project_dir: Path, strict_images: bool = False) ->
     if project.get("bgm_mood") != bgm_mood:
         project["bgm_mood"] = bgm_mood
         changed = True
+
+    visual_theme = resolve_visual_theme(project)
+    if project.get("visual_theme") not in VALID_VISUAL_THEMES:
+        project["visual_theme"] = visual_theme
+        changed = True
+    else:
+        visual_theme = project["visual_theme"]
+
+    # Guard against accidental space/sci-fi visuals on non-aerospace stories
+    blob_topic = f"{project.get('title', '')} {project.get('description', '')}".lower()
+    is_space_topic = any(k in blob_topic for k in ("nasa", "space", "orbit", "mars", "hubble", "telescope", "rocket", "satellite", "astronaut", "ariane"))
+    if visual_theme == "aerospace" and not is_space_topic:
+        errors.append(
+            f"Visual theme mismatch: 'aerospace' sci-fi theme assigned to non-space topic '{project.get('title')}'. "
+            "Use 'blueprint', 'maritime', 'financial', 'industrial', or 'archival'."
+        )
+    for b in beats:
+        st = b.get("scene_type", "")
+        if not is_space_topic:
+            if st == "map_route" and str(b.get("diagram_mode", "")).lower() == "orbital_arc":
+                errors.append(f"Beat {b.get('id')}: 'orbital_arc' space diagram used on a non-space topic.")
+            if st == "altitude_gauge":
+                for lbl_k in ("safe_label", "actual_label", "danger_label"):
+                    val_s = str(b.get(lbl_k, "")).lower()
+                    if "orbit" in val_s:
+                        errors.append(f"Beat {b.get('id')}: space term 'ORBIT' found in '{lbl_k}' on non-space topic.")
 
     # 2. Visual Anti-Repetition & Layout Diversity Check
     scene_types = [b.get("scene_type", "archival_photo") for b in beats]
@@ -107,6 +134,7 @@ def verify_and_enrich_project(project_dir: Path, strict_images: bool = False) ->
     report = {
         "slug": project_dir.name,
         "passed": len(errors) == 0,
+        "visual_theme": visual_theme,
         "voice_profile": voice_profile,
         "bgm_mood": bgm_mood,
         "beats_count": len(beats),

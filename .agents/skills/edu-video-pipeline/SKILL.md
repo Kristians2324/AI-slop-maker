@@ -33,6 +33,15 @@ When the user sends a topic prompt (or asks for topic ideas matching their chann
    - Link both specs via `"pair_id": "pair_<slug>"` and `"companion_slug"`.
    - **`16:9` Full Video (`1920x1080` @ `60 FPS`):** Unless customized by the creator, vary scene count organically between `28 and 38 beats` (~1,350–1,600 spoken words -> **`8.5 to 10.5 minutes`**, above YouTube's `8:00` Mid-Roll Ad cutoff), organized into clear narrative chapters.
    - **`9:16` Companion Short (`1080x1920` @ `60 FPS`):** Vary scene count organically between `7 and 11 beats` (~190–250 spoken words -> **`70 to 100 seconds`**), newly condensed punchy script sharing the verified `archival/` photo pool.
+   - **Topic-Matched Visual Theme (`"visual_theme"`) — NEVER Reuse Generic Sci-Fi Visuals on Non-Space Stories:**
+     Always set `"visual_theme"` in `project.json` to match the exact subject domain (and vary per-episode diagrams/labels so YouTube never sees repetitive templated visuals):
+     - `"blueprint"` — Architecture, skyscrapers, bridges, civil & structural engineering (drafting cyanotype grid, structural wind/floorplan diagrams).
+     - `"aerospace"` — Spaceflight, NASA, telescopes, rockets, satellites (**strictly** for space topics; varies palette per episode!).
+     - `"maritime"` — Aviation, ships, oceans, weather, expeditions (nautical storm chart, coastal radar tracks).
+     - `"financial"` — Computing, Wall Street, software bugs, economics (terminal charcoal-emerald ledger, system schematics).
+     - `"industrial"` — Manufacturing, energy, mechanical systems, rail, infrastructure (gunmetal plate & hazard amber).
+     - `"archival"` — Classic history, biographies, medicine, general science (warm museum walnut & parchment mattes).
+   - **Domain-Accurate Diagram & Gauge Labels:** On every `altitude_gauge` beat, set explicit topic-accurate `"safe_label"` and `"actual_label"` (never leave aerospace defaults on earthbound stories). On every `map_route` beat, set `"diagram_mode"` to `"structural_wind"`, `"storm_track"`, `"system_flow"`, or `"orbital_arc"` (space only) matching the scene's physics/geography.
    - **Narrator Voice & Subtle Varied Music:** Set `"voice_profile": "american"` (`assets/voices/american_documentary_ref.wav`) or `"british"` (`assets/voices/british_naturalist_ref.wav`) matching the story or creator preference, and vary `"bgm_mood"` across `"investigative"`, `"aerospace"`, `"tension"`, and `"historical"`.
    - **Fact Verification & Pre-Render Audit:** Cross-verify dates, measurements, quotes, and claims against primary sources/Wikipedia before saving `project.json`, and run `.\.venv\Scripts\python.exe -m pipeline.qa.script_verifier projects/<long_slug>` (and `<short_slug>`) to enforce visual variety (`<= 3` identical consecutive scene types) and image integrity.
    - Mix all **6 `vox_archival` 60 FPS scene types** (`archival_photo`, `document_highlight`, `data_chart`, `map_route`, `altitude_gauge`, `timeline_scroll`) with foley cues (`shutter`, `marker`, `telemetry`, `sub_pulse`, `typewriter`, `archive_stamp`).
