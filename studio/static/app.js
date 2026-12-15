@@ -103,6 +103,14 @@ async function loadProjectsList(selectFirst = false) {
 
   const list = document.getElementById("projList");
   list.innerHTML = "";
+  const emptyView = document.getElementById("emptyProjectsView");
+  if (episodes.length === 0) {
+    document.getElementById("projectView").style.display = "none";
+    if (emptyView) emptyView.style.display = "block";
+    return;
+  }
+  if (emptyView) emptyView.style.display = "none";
+
   episodes.forEach((p, idx) => {
     const isSelected =
       p.slug === currentSlug || (currentProject && currentProject.companion_slug === p.slug);
@@ -185,6 +193,8 @@ function updateHeroStageState() {
 }
 
 function renderWorkspace(p) {
+  const emptyView = document.getElementById("emptyProjectsView");
+  if (emptyView) emptyView.style.display = "none";
   document.getElementById("projectView").style.display = "block";
   document.getElementById("projHeaderTitle").textContent = p.title.replace(" #Shorts", "");
 
@@ -598,6 +608,76 @@ async function uploadToYouTubePrivate(uploadPair = false) {
 async function openOutputFolder() {
   if (!currentSlug) return;
   await api(`/api/projects/${encodeURIComponent(currentSlug)}/open_folder`, { method: "POST" });
+}
+
+/* Delete Project + Confirmation Modal */
+function openDeleteModal() {
+  if (!currentSlug || !currentProject) return;
+  if (isBuildingNow) {
+    alert("Cancel or wait for the active build to finish before deleting a project.");
+    return;
+  }
+  const cleanTitle = (currentProject.title || currentSlug).replace(" #Shorts", "");
+  document.getElementById("deleteModalDesc").innerHTML =
+    `Are you sure you want to permanently delete <strong>${esc(cleanTitle)}</strong>?`;
+  const pairWrap = document.getElementById("deletePairWrap");
+  const chkPair = document.getElementById("chkDeletePair");
+  if (currentProject.companion_slug) {
+    pairWrap.style.display = "block";
+    chkPair.checked = true;
+  } else {
+    pairWrap.style.display = "none";
+    chkPair.checked = false;
+  }
+  document.getElementById("deleteConfirmModal").classList.add("open");
+}
+
+function closeDeleteModal() {
+  document.getElementById("deleteConfirmModal").classList.remove("open");
+}
+
+async function confirmDeleteProject() {
+  if (!currentSlug) return;
+  const btn = document.getElementById("btnConfirmDelete");
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Deleting...";
+
+  // Release any Windows WebView2 HTML5 media file locks before rmtree runs
+  for (const mediaId of ["videoPlayer", "earlyVoicePlayer"]) {
+    const el = document.getElementById(mediaId);
+    if (el) {
+      try {
+        el.pause();
+        el.removeAttribute("src");
+        el.removeAttribute("data-src");
+        el.load();
+      } catch (e) {}
+    }
+  }
+
+  try {
+    const deletePair = Boolean(currentProject && currentProject.companion_slug && document.getElementById("chkDeletePair").checked);
+    const res = await api(`/api/projects/${encodeURIComponent(currentSlug)}/delete`, {
+      method: "POST",
+      body: JSON.stringify({ delete_pair: deletePair }),
+    });
+    if (res.error) {
+      alert(res.error);
+      return;
+    }
+    closeDeleteModal();
+    currentSlug = "";
+    currentProject = null;
+    pairLongSlug = "";
+    pairShortSlug = "";
+    await loadProjectsList(true);
+  } catch (e) {
+    alert("Could not delete project right now.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldTxt;
+  }
 }
 
 async function dismissError() {

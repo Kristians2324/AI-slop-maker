@@ -15,8 +15,10 @@ import asyncio
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
+import time
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -529,6 +531,127 @@ async def api_derive_short(req: web.Request) -> web.Response:
     (new_dir / "project.json").write_text(json.dumps(short_spec, indent=2, ensure_ascii=False), encoding="utf-8")
     SUPERVISOR.active_slug = new_dir.name
     return web.json_response({"ok": True, "new_slug": new_dir.name})
+
+
+def _rmtree_windows_safe(target_dir: Path) -> int:
+    """Delete a project directory reliably on Windows even if read-only bits or brief WebView media handles exist."""
+    freed = 0
+    if not target_dir.exists():
+        return 0
+    for f in target_dir.rglob("*"):
+        if f.is_file():
+            try:
+                freed += f.stat().st_size
+            except OSError:
+                pass
+
+    def _on_rm_error(func, path, _exc_info):
+        try:
+            os.chmod(path, stat.S_IWRITE)
+            func(path)
+        except Exception:
+            pass
+
+    for attempt in range(4):
+        shutil.rmtree(target_dir, onerror=_on_rm_error)
+        if not target_dir.exists():
+            break
+        time.sleep(0.18 * (attempt + 1))
+
+    if target_dir.exists():
+        raise PermissionError(f"Windows is still holding a file lock inside {target_dir.name}. Pause video playback and try again.")
+    return freed
+
+
+def _prune_deleted_from_channel_memory(deleted_tokens: set[str]) -> None:
+    """Remove deleted episode ledger rows from local CHANNEL_MEMORY.md (if present) so rejected episodes aren't locked out."""
+    mem_path = WORKSPACE_DIR / "CHANNEL_MEMORY.md"
+    if not mem_path.exists():
+        return
+    tokens = {t.strip() for t in deleted_tokens if t and len(t.strip()) > 3}
+    if not tokens:
+        return
+    try:
+        lines = mem_path.read_text(encoding="utf-8").splitlines()
+        kept = []
+        changed = False
+        for line in lines:
+            if line.lstrip().startswith("|") and any(tok in line for tok in tokens):
+                changed = True
+                continue
+            kept.append(line)
+        if changed:
+            mem_path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+@routes.post("/api/projects/{slug}/delete")
+async def api_delete_project(req: web.Request) -> web.Response:
+    if SUPERVISOR.is_busy():
+        return web.json_response(
+            {"error": "Stop or wait for the current build to finish before deleting a project."},
+            status=409,
+        )
+
+    slug = req.match_info["slug"].strip()
+    proj_dir = (PROJECTS_DIR / slug).resolve()
+    projects_root = PROJECTS_DIR.resolve()
+    if proj_dir.parent != projects_root or not proj_dir.exists() or not proj_dir.is_dir():
+        return web.json_response({"error": "Project not found."}, status=404)
+
+    try:
+        body = await req.json()
+    except Exception:
+        body = {}
+    delete_pair = bool(body.get("delete_pair", True))
+
+    targets = [proj_dir]
+    tokens = {slug}
+    sp = proj_dir / "project.json"
+    if sp.exists():
+        try:
+            spec = json.loads(sp.read_text(encoding="utf-8"))
+            if spec.get("pair_id"):
+                tokens.add(str(spec["pair_id"]))
+            comp_slug = str(spec.get("companion_slug") or "").strip()
+            if delete_pair and comp_slug:
+                comp_dir = (PROJECTS_DIR / comp_slug).resolve()
+                if comp_dir.parent == projects_root and comp_dir.exists() and comp_dir.is_dir():
+                    targets.append(comp_dir)
+                    tokens.add(comp_slug)
+        except Exception:
+            pass
+
+    loop = asyncio.get_running_loop()
+    try:
+        freed_bytes = 0
+        deleted_slugs = []
+        for tdir in targets:
+            freed_bytes += await loop.run_in_executor(None, _rmtree_windows_safe, tdir)
+            deleted_slugs.append(tdir.name)
+        await loop.run_in_executor(None, _prune_deleted_from_channel_memory, tokens)
+    except Exception as exc:
+        return web.json_response({"error": str(exc)}, status=500)
+
+    if SUPERVISOR.active_slug in deleted_slugs:
+        SUPERVISOR.active_slug = ""
+    if any(v in deleted_slugs for v in (SUPERVISOR.paired_slugs or {}).values()):
+        SUPERVISOR.paired_slugs = {}
+    if SUPERVISOR.state in ("waiting_approval", "completed"):
+        SUPERVISOR.state = "idle"
+    SUPERVISOR._persist()
+    SUPERVISOR.add_log(
+        f"[Deleted] Removed {', '.join(deleted_slugs)} ({round(freed_bytes / (1024 * 1024), 1)} MB freed)",
+        level="WARN",
+    )
+    return web.json_response(
+        {
+            "ok": True,
+            "deleted_slugs": deleted_slugs,
+            "freed_mb": round(freed_bytes / (1024 * 1024), 1),
+        }
+    )
 
 
 @routes.post("/api/projects/{slug}/open_folder")

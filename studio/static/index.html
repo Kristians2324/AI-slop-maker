@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Documentary Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=6">
+  <link rel="stylesheet" href="/static/styles.css?v=7">
 </head>
 <body>
 
@@ -55,7 +55,10 @@
 
     <!-- Clean Episode Title & Navigation -->
     <div class="top-head">
-      <h1 class="ep-heading" id="projHeaderTitle">Episode</h1>
+      <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px;">
+        <h1 class="ep-heading" id="projHeaderTitle" style="margin: 0;">Episode</h1>
+        <button class="btn-delete-ep" onclick="openDeleteModal()" title="Delete this video project">Delete</button>
+      </div>
       <div class="nav-bar">
         <div class="segmented">
           <button class="seg-item active" id="viewTabOverview" onclick="setViewTab('overview')">Preview</button>
@@ -175,7 +178,41 @@
     </div>
 
   </div>
+  <div class="workspace" id="emptyProjectsView" style="display:none; padding-top: 48px;">
+    <div class="stage-card" style="text-align: center; padding: 52px 28px;">
+      <h2 style="margin: 0 0 8px; font-size: 18px;">No projects selected</h2>
+      <p style="margin: 0 auto; max-width: 420px; font-size: 13.5px; color: var(--muted); line-height: 1.55;">
+        Select an episode from the left sidebar, or ask your AI co-pilot for a fresh video topic whenever you're ready.
+      </p>
+    </div>
+  </div>
 </main>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="modal-bg" id="deleteConfirmModal" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="modal" style="width: 460px;">
+    <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+      <strong style="font-size: 15.5px; color: #f87171;">Delete Video Project?</strong>
+      <button class="btn-ghost" onclick="closeDeleteModal()">Close</button>
+    </div>
+    <p id="deleteModalDesc" style="font-size: 13.5px; color: var(--text); line-height: 1.55; margin: 0 0 12px;">
+      Are you sure you want to permanently delete this project?
+    </p>
+    <div id="deletePairWrap" style="display:none; padding: 11px 13px; background: var(--card-2); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px;">
+      <label style="display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 13px;">
+        <input type="checkbox" id="chkDeletePair" checked style="width: auto;">
+        <span>Delete both the <strong>16:9 Full Video</strong> and paired <strong>9:16 Short</strong></span>
+      </label>
+    </div>
+    <div style="font-size: 12px; color: var(--muted); margin-bottom: 18px;">
+      This permanently removes the project folder, audio, and rendered MP4s from your computer (cannot be undone).
+    </div>
+    <div class="row" style="justify-content: flex-end; gap: 10px;">
+      <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn-danger-solid" id="btnConfirmDelete" onclick="confirmDeleteProject()">Yes, Delete Permanently</button>
+    </div>
+  </div>
+</div>
 
 <!-- REPLACE IMAGE MODAL -->
 <div class="modal-bg" id="archiveModal" onclick="if(event.target===this)closeArchiveModal()">
@@ -235,6 +272,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=6"></script>
+<script src="/static/app.js?v=7"></script>
 </body>
 </html>
