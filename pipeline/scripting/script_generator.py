@@ -390,7 +390,8 @@ def normalize_and_validate_spec(
             item["doc_footer"] = b.get("doc_footer") or "VERIFIED PUBLIC ARCHIVE"
 
         elif stype == "data_chart":
-            bars = b.get("bars") if isinstance(b.get("bars"), list) and len(b.get("bars")) >= 2 else [
+            supplied_bars = b.get("bars") if isinstance(b.get("bars"), list) and len(b.get("bars")) >= 2 else []
+            bars = supplied_bars or [
                 {"label": "Expected Baseline", "value": 100, "color": [56, 198, 255]},
                 {"label": "Actual Measured", "value": 250, "color": [255, 88, 88]},
             ]
@@ -409,6 +410,7 @@ def normalize_and_validate_spec(
             item["unit"] = str(b.get("unit") or "")
             item["bars"] = clean_bars
             item["chart_callout"] = str(b.get("chart_callout") or "")
+            item["chart_necessary"] = bool(supplied_bars)
 
         elif stype == "map_route":
             item["from_label"] = b.get("from_label") or "ORIGIN"
@@ -441,9 +443,22 @@ def normalize_and_validate_spec(
     if thumb_photo not in arch_q:
         thumb_photo = first_photo_key
 
+    era_blob = f"{raw.get('title', '')} {raw.get('description', '')}".lower()
+    if any(k in era_blob for k in ("vasa", "1628", "seventeenth", "17th century", "age of sail")):
+        era_style = "seventeenth-century"
+    elif any(k in era_blob for k in ("1978", "1970s", "citicorp")):
+        era_style = "late-modern-1970s"
+    elif any(k in era_blob for k in ("1999", "1990", "hubble", "mars climate", "nasa")):
+        era_style = "late-modern-1990s"
+    elif any(k in era_blob for k in ("apollo", "moon", "spaceflight", "orbital", "rocket")):
+        era_style = "space-age"
+    else:
+        era_style = "contemporary"
+
     return {
         "slug": slug,
         "style": "vox_archival",
+        "era_style": era_style,
         "series_tag": series_tag,
         "voice_engine": "chatterbox",
         "aspect": aspect,

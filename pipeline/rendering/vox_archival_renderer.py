@@ -33,7 +33,7 @@ from typing import Dict, List, Optional, Tuple
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from pipeline.assets.multi_source_fetcher import fetch_best_archival_image
-from pipeline.config import find_ffmpeg
+from pipeline.config import CREDENTIALS_DIR, find_ffmpeg
 
 FPS = 60
 _FONTS: Dict[tuple, ImageFont.FreeTypeFont] = {}
@@ -41,6 +41,69 @@ _THEMED_BASES: Dict[Tuple[int, int, str, int], Image.Image] = {}
 _SCALED_CACHE: Dict[tuple, Image.Image] = {}
 
 VALID_VISUAL_THEMES = {"blueprint", "aerospace", "maritime", "financial", "industrial", "archival"}
+
+
+def _visual_controls(project: dict = None, beat: dict = None) -> dict:
+    defaults = {
+        "visual_image_motion": "still",
+        "visual_callouts": "off",
+        "visual_charts": "necessary",
+    }
+    settings_path = CREDENTIALS_DIR / "studio_settings.json"
+    if settings_path.exists():
+        try:
+            defaults.update(json.loads(settings_path.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    project_controls = (project or {}).get("visual_controls", {}) if isinstance(project, dict) else {}
+    beat_controls = (beat or {}).get("visual_controls", {}) if isinstance(beat, dict) else {}
+    if isinstance(project_controls, dict):
+        for key, value in project_controls.items():
+            defaults[str(key)] = value
+    if isinstance(beat_controls, dict):
+        for key, value in beat_controls.items():
+            defaults[str(key)] = value
+    if "image_motion" in defaults:
+        defaults["visual_image_motion"] = defaults["image_motion"]
+    if "callouts" in defaults:
+        defaults["visual_callouts"] = defaults["callouts"]
+    if "charts" in defaults:
+        defaults["visual_charts"] = defaults["charts"]
+    return {
+        "image_motion": str(defaults.get("visual_image_motion", "still")).lower(),
+        "callouts": str(defaults.get("visual_callouts", "off")).lower(),
+        "charts": str(defaults.get("visual_charts", "necessary")).lower(),
+    }
+
+
+def _chart_is_necessary(beat: dict) -> bool:
+    explicit = beat.get("chart_necessary")
+    if explicit is False:
+        return False
+
+    stype = beat.get("scene_type")
+    if stype == "altitude_gauge":
+        try:
+            actual = float(beat.get("gauge_actual", 0))
+            maximum = float(beat.get("gauge_max", 0))
+        except (TypeError, ValueError):
+            return False
+        return maximum > 0 and bool(str(beat.get("safe_label", "")).strip() or str(beat.get("actual_label", "")).strip())
+
+    if stype != "data_chart":
+        return False
+    bars = beat.get("bars") if isinstance(beat.get("bars"), list) else []
+    values = []
+    for bar in bars:
+        try:
+            values.append(float(bar.get("value")))
+        except (TypeError, ValueError, AttributeError):
+            return False
+    if len(values) < 2:
+        return False
+    if explicit is True:
+        return True
+    return max(values) != min(values)
 
 THEME_PALETTES: Dict[str, dict] = {
     "blueprint": {
@@ -200,6 +263,22 @@ def resolve_visual_theme(project: dict) -> str:
     if any(k in blob for k in ("factory", "reactor", "turbine", "engine", "rail", "plant", "steel", "cleanroom")):
         return "industrial"
     return "archival"
+
+
+def resolve_era_style(project: dict) -> str:
+    explicit = str(project.get("era_style", "")).strip().lower()
+    if explicit:
+        return explicit
+    blob = f"{project.get('title', '')} {project.get('description', '')}".lower()
+    if any(k in blob for k in ("vasa", "1628", "seventeenth", "17th century", "age of sail")):
+        return "seventeenth-century"
+    if any(k in blob for k in ("1978", "1970s", "citicorp", "skyscraper crisis")):
+        return "late-modern-1970s"
+    if any(k in blob for k in ("1999", "1990", "hubble", "mars climate", "nasa")):
+        return "late-modern-1990s"
+    if any(k in blob for k in ("apollo", "moon", "spaceflight", "orbital", "rocket")):
+        return "space-age"
+    return "contemporary"
 
 
 def _variant_seed(slug: str) -> int:
@@ -492,7 +571,18 @@ def _render_archival_photo_frame(
             canvas_p.paste(resized, ((target_w - rw) // 2, (target_h - rh) // 2))
             return canvas_p
         cam_mode = beat.get("camera", "push")
-        if cam_mode == "push":
+        motion = cfg.get("visual_controls", {}).get("image_motion", "still")
+        if motion == "still":
+            zoom, pan_x = 1.0, 0.0
+        elif motion == "subtle":
+            if cam_mode == "push":
+                zoom, pan_x = 1.01 + 0.035 * p, 0.0
+            elif cam_mode == "pull":
+                zoom, pan_x = 1.045 - 0.035 * p, 0.0
+            else:
+                pan_x = (-0.12 + p * 0.24) if cam_mode == "pan_right" else (0.12 - p * 0.24)
+                zoom = 1.045
+        elif cam_mode == "push":
             zoom, pan_x = 1.02 + 0.14 * p, 0.0
         elif cam_mode == "pull":
             zoom, pan_x = 1.16 - 0.14 * p, 0.0
@@ -589,7 +679,7 @@ def _render_archival_photo_frame(
         d.text((card_x + 26, card_y + inner_h + (27 if is_wide else 36)), caption_str, font=f_cap, fill=(32, 40, 52, 255))
         img_origin_x, img_origin_y = card_x + 18, card_y + 18
 
-    callout = beat.get("callout")
+    callout = beat.get("callout") if cfg.get("visual_controls", {}).get("callouts") in ("on", "true", "1") else None
     if callout and t >= 0.45:
         prog = ease_out_cubic((t - 0.45) / 0.55)
         rx = img_origin_x + int(float(callout.get("x", 0.5)) * inner_w)
@@ -1800,22 +1890,38 @@ def _encode_frames_to_mp4(
         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
     try:
+        frame_batch = bytearray()
         for f in range(frames):
             t = f / FPS
             p = f / max(1, frames - 1)
-            if stype == "document_highlight":
+            chart_policy = cfg.get("visual_controls", {}).get("charts", "necessary")
+            effective_stype = stype
+            if stype in ("data_chart", "altitude_gauge"):
+                should_render = (
+                    chart_policy == "all"
+                    or (chart_policy == "necessary" and _chart_is_necessary(beat))
+                    or (chart_policy == "minimal" and int(beat.get("id", 0)) % 6 == 0 and _chart_is_necessary(beat))
+                )
+                if not should_render:
+                    effective_stype = "archival_photo"
+            if effective_stype == "document_highlight":
                 img = _render_document_highlight_frame(t, p, beat, bg_photo, series_tag, w, h, cfg)
-            elif stype == "data_chart":
+            elif effective_stype == "data_chart":
                 img = _render_data_chart_frame(t, p, beat, bg_photo, series_tag, w, h, cfg)
-            elif stype == "map_route":
+            elif effective_stype == "map_route":
                 img = _render_map_route_frame(t, p, beat, bg_photo, series_tag, w, h, cfg)
-            elif stype == "altitude_gauge":
+            elif effective_stype == "altitude_gauge":
                 img = _render_altitude_gauge_frame(t, p, beat, bg_photo, series_tag, w, h, cfg)
-            elif stype == "timeline_scroll":
+            elif effective_stype == "timeline_scroll":
                 img = _render_timeline_frame(t, p, beat, bg_photo, series_tag, w, h, cfg)
             else:
                 img = _render_archival_photo_frame(t, p, beat, photo_img, series_tag, w, h, cfg)
-            proc.stdin.write(img.tobytes())
+            frame_batch.extend(img.tobytes())
+            if len(frame_batch) >= w * h * 3 * 4:
+                proc.stdin.write(frame_batch)
+                frame_batch.clear()
+        if frame_batch:
+            proc.stdin.write(frame_batch)
     except BrokenPipeError:
         pass
     finally:
@@ -1847,6 +1953,20 @@ def render_vox_beat(
     backdrop = photos.get(photo_key)
     photo_img = backdrop or (next(iter(photos.values())) if photos else Image.new("RGB", (800, 800), (30, 40, 55)))
     cfg = _theme_cfg(visual_theme, variant_seed)
+    cfg["visual_controls"] = _visual_controls(beat=beat)
+    era = str(beat.get("_era_style", "")).lower()
+    if era == "seventeenth-century":
+        cfg.update({
+            "bg": (27, 24, 20), "bg_alt": (45, 37, 27), "accent": (194, 151, 78),
+            "accent_alt": (231, 213, 174), "card_bg": (38, 31, 23, 245),
+            "border_line": (145, 112, 70), "photo_matte": (224, 211, 182, 255),
+            "photo_border": (111, 83, 50, 255), "pill_radius": 2, "header_style": "title_block",
+        })
+    elif era == "late-modern-1970s":
+        cfg.update({"accent": (236, 174, 62), "accent_alt": (114, 190, 174), "pill_radius": 1})
+    elif era == "space-age":
+        cfg.update({"accent": (110, 210, 255), "accent_alt": (244, 244, 220), "pill_radius": 8})
+    cfg["era_style"] = era
 
     # Try RTX 5080 hardware NVENC first; fall back cleanly to multi-thread libx264 if NVENC sessions cap out
     if not _encode_frames_to_mp4(beat, photo_img, backdrop, series_tag, out_mp4, ffmpeg_bin, aspect, cfg, use_nvenc=True):
@@ -1936,6 +2056,12 @@ def render_all_vox(project_dir: Path, project: dict, force: bool = False) -> Non
 
     ffmpeg_bin = find_ffmpeg()
     beats = project["beats"]
+    era_style = resolve_era_style(project)
+    project_visual_controls = project.get("visual_controls", {})
+    for beat in beats:
+        beat["_era_style"] = era_style
+        if isinstance(project_visual_controls, dict) and project_visual_controls:
+            beat["visual_controls"] = dict(project_visual_controls)
     total = len(beats)
 
     pending_beats: List[Tuple[dict, Path, str]] = []
@@ -1957,8 +2083,10 @@ def render_all_vox(project_dir: Path, project: dict, force: bool = False) -> Non
         print(f"[Vox 60FPS {aspect}] All {total} beats already rendered & verified on disk (theme={visual_theme})!", flush=True)
         return
 
-    # Use up to 5 parallel worker processes (leaves 3 free RTX 5080 NVENC sessions for OBS/ShadowPlay/desktop apps)
-    workers = min(5, max(1, (os.cpu_count() or 8) // 2), len(pending_beats))
+    # Use the full physical-core-class concurrency available on this workstation.
+    # This machine has 8 physical cores/16 logical threads and 1080p/60 FPS scenes
+    # are CPU frame-generation bound before NVENC encoding becomes the bottleneck.
+    workers = min(8, max(1, (os.cpu_count() or 8) // 2), len(pending_beats))
     done_so_far = total - len(pending_beats)
     print(
         f"[Vox 60FPS {aspect}] Rendering {len(pending_beats)} scene(s) [theme={visual_theme}] across {workers} parallel CPU+NVENC workers...",

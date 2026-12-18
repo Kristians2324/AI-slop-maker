@@ -42,6 +42,9 @@ def load_settings() -> Dict[str, Any]:
         "openai_api_key": "",
         "openai_model": "qwen2.5:14b",
         "pause_between_stages": False,
+        "visual_image_motion": "still",
+        "visual_callouts": "off",
+        "visual_charts": "necessary",
     }
     if SETTINGS_PATH.exists():
         try:

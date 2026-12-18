@@ -25,6 +25,7 @@ from typing import Any, Dict, Optional
 
 from aiohttp import web
 from PIL import Image
+import requests
 
 from pipeline.assets.multi_source_fetcher import (
     download_candidate_to_png,
@@ -64,6 +65,9 @@ def save_settings(new_data: Dict[str, Any]) -> Dict[str, Any]:
                 merged[k] = value
     if "pause_between_stages" in new_data:
         merged["pause_between_stages"] = bool(new_data["pause_between_stages"])
+    for k in ("visual_image_motion", "visual_callouts", "visual_charts"):
+        if k in new_data:
+            merged[k] = str(new_data[k]).strip()
     SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     SETTINGS_PATH.write_text(json.dumps(merged, indent=2), encoding="utf-8")
     return merged
@@ -151,6 +155,19 @@ def inspect_project(project_dir: Path) -> Optional[Dict[str, Any]]:
         companion_has_video = (c_out / "final_video_16x9.mp4").exists() or (c_out / "final_short.mp4").exists()
 
     needs_rebuild = bool(final_video_rel) and not is_master_output_up_to_date(project_dir)
+    era_blob = f"{spec.get('title', '')} {spec.get('description', '')}".lower()
+    era_style = str(spec.get("era_style", "")).strip().lower()
+    if not era_style:
+        if any(k in era_blob for k in ("vasa", "1628", "seventeenth", "17th century", "age of sail")):
+            era_style = "seventeenth-century"
+        elif any(k in era_blob for k in ("1978", "1970s", "citicorp")):
+            era_style = "late-modern-1970s"
+        elif any(k in era_blob for k in ("1999", "1990", "hubble", "mars climate", "nasa")):
+            era_style = "late-modern-1990s"
+        elif any(k in era_blob for k in ("apollo", "moon", "spaceflight", "orbital", "rocket")):
+            era_style = "space-age"
+        else:
+            era_style = "contemporary"
 
     return {
         "slug": slug,
@@ -161,6 +178,7 @@ def inspect_project(project_dir: Path) -> Optional[Dict[str, Any]]:
         "title": spec.get("title", slug),
         "aspect": aspect,
         "style": spec.get("style", "vox_archival"),
+        "era_style": era_style,
         "series_tag": spec.get("series_tag", ""),
         "description": spec.get("description", ""),
         "youtube_ready_description": build_youtube_chapters_and_credits(project_dir, spec),
@@ -227,6 +245,256 @@ async def api_save_settings(req: web.Request) -> web.Response:
     body = await req.json()
     saved = save_settings(body)
     return web.json_response({"ok": True, "settings": public_settings(saved)})
+
+
+def _extract_ai_json(raw_text: str) -> Dict[str, Any]:
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else cleaned[3:]
+        if cleaned.rstrip().endswith("```"):
+            cleaned = cleaned.rstrip()[:-3]
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("The AI returned no JSON object.")
+    return json.loads(cleaned[start:end + 1])
+
+
+def _set_json_path(target: Dict[str, Any], field: Any, value: Any) -> bool:
+    if not isinstance(field, str) or not field or field.startswith(".") or field.endswith("."):
+        return False
+    parts = field.split(".")
+    if any(not part or part in ("__", "id") for part in parts):
+        return False
+    current = target
+    for part in parts[:-1]:
+        if not isinstance(current, dict):
+            return False
+        child = current.get(part)
+        if not isinstance(child, dict):
+            child = {}
+            current[part] = child
+        current = child
+    current[parts[-1]] = value
+    return True
+
+
+def _call_copilot(settings: Dict[str, Any], system_prompt: str, user_prompt: str) -> Dict[str, Any]:
+    provider = settings.get("llm_provider", "wikipedia_offline")
+    if provider == "gemini_free":
+        api_key = str(settings.get("gemini_api_key", "")).strip()
+        if not api_key:
+            raise ValueError("Add a Gemini API key in Settings before using AI Copilot.")
+        model = str(settings.get("gemini_model", "")).strip() or "gemini-1.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {"temperature": 0.35, "responseMimeType": "application/json"},
+        }
+        resp = requests.post(url, json=payload, timeout=120)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Gemini API error ({resp.status_code}): {resp.text[:400]}")
+        body = resp.json()
+        candidates = body.get("candidates", [])
+        if not candidates:
+            raise RuntimeError(f"Gemini returned no response: {json.dumps(body)[:350]}")
+        text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+        return _extract_ai_json(text)
+    if provider == "openai_compat":
+        base_url = str(settings.get("openai_base_url", "http://127.0.0.1:11434/v1")).rstrip("/")
+        endpoint = base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
+        headers = {"Content-Type": "application/json"}
+        api_key = str(settings.get("openai_api_key", "")).strip()
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        payload = {
+            "model": str(settings.get("openai_model", "")).strip() or "qwen2.5:14b",
+            "temperature": 0.35,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        resp = requests.post(endpoint, headers=headers, json=payload, timeout=240)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"OpenAI-compatible API error ({resp.status_code}): {resp.text[:400]}")
+        text = resp.json()["choices"][0]["message"]["content"]
+        return _extract_ai_json(text)
+    raise ValueError("AI Copilot needs Gemini or an OpenAI-compatible provider. Choose one in Settings.")
+
+
+@routes.get("/api/projects/{slug}/copilot/history")
+async def api_copilot_history(req: web.Request) -> web.Response:
+    proj_dir = PROJECTS_DIR / req.match_info["slug"]
+    history_path = proj_dir / ".ai_chat.json"
+    history = []
+    if history_path.exists():
+        try:
+            history = json.loads(history_path.read_text(encoding="utf-8"))
+        except Exception:
+            history = []
+    return web.json_response({"messages": history[-40:]})
+
+
+@routes.post("/api/projects/{slug}/copilot/chat")
+async def api_copilot_chat(req: web.Request) -> web.Response:
+    slug = req.match_info["slug"]
+    proj_dir = PROJECTS_DIR / slug
+    sp = proj_dir / "project.json"
+    if not sp.exists():
+        return web.json_response({"error": "Project not found"}, status=404)
+    body = await req.json()
+    message = str(body.get("message", "")).strip()
+    if not message:
+        return web.json_response({"error": "Enter a message."}, status=400)
+
+    spec = json.loads(sp.read_text(encoding="utf-8"))
+    beats = spec.get("beats", [])
+    requested_target = body.get("target_scene")
+    if requested_target is not None:
+        try:
+            requested_target = int(requested_target)
+        except (TypeError, ValueError):
+            requested_target = None
+    if requested_target is not None and not (0 <= requested_target < len(beats)):
+        requested_target = None
+    if requested_target is None:
+        import re
+        target_match = re.search(r"\bscene\s+#?\s*(\d+)\b", message, re.I)
+        if target_match:
+            candidate = int(target_match.group(1)) - 1
+            if 0 <= candidate < len(beats):
+                requested_target = candidate
+
+    history_path = proj_dir / ".ai_chat.json"
+    recent_history = []
+    if history_path.exists():
+        try:
+            recent_history = json.loads(history_path.read_text(encoding="utf-8"))[-12:]
+        except Exception:
+            recent_history = []
+    project_context = {k: v for k, v in spec.items() if k != "beats"}
+    beats_context = [dict(beat) for beat in spec.get("beats", [])]
+    scene_mode_instruction = ""
+    if requested_target is not None:
+        scene_mode_instruction = (
+            f" SCENE EDIT MODE IS ACTIVE for scene {requested_target + 1} (zero-based index {requested_target}). "
+            "Every scene edit in this request must use set_scene with exactly that index. "
+            "Interpret the request directly; do not merely discuss options or ask for clarification unless essential."
+        )
+    system_prompt = (
+        "You edit an existing video project. Return ONLY one JSON object. "
+        "Schema: {\"reply\":\"brief user-facing summary\",\"changes\":[...]}. "
+        "The latest user request is an imperative instruction. Follow it rather than answering with advice. "
+        "If it can be satisfied by editing fields in the supplied project or scene, emit the corresponding changes instead of a no-op. "
+        "For an underspecified creative request, make a reasonable direct edit and describe what you changed. "
+        "Allowed operations: set_project (field and value), set_scene (index, field, and value), "
+        "add_scene (scene object), delete_scene (index), and move_scene (from and to). "
+        "Fields may be any editable project or scene JSON field; use dotted paths for nested fields (for example gag.sfx). "
+        "Do not edit identity/structural fields slug, pair_id, companion_slug, beats, or scene id. "
+        "Set_project may edit metadata and production settings, including voice_profile, bgm_mood, aspect, tags, thumbnails, durations, archival_queries, and highlight_keywords. "
+        "Set_scene may edit all editable scene fields, including scene_type, narration, timing, camera, photo, badge, captions, charts, gauges, gag, and visual styles. "
+        "Use valid chart styles vertical_columns/donut_versus/trend_line/horizontal_bars and gauge styles radial_dial/horizontal_meter/vertical_scale. "
+        "Preserve factual accuracy and valid JSON types. Do not claim an edit unless it is in changes."
+        + scene_mode_instruction
+    )
+    user_prompt = json.dumps({
+        "request": message,
+        "target_scene": requested_target,
+        "recent_conversation": recent_history,
+        "project": project_context,
+        "beats": beats_context,
+    }, ensure_ascii=False)
+
+    try:
+        result = await asyncio.get_running_loop().run_in_executor(
+            None, _call_copilot, load_settings(), system_prompt, user_prompt
+        )
+    except Exception as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
+    applied = []
+    protected_project_fields = {"slug", "pair_id", "companion_slug", "beats"}
+    for change in result.get("changes", []) if isinstance(result.get("changes", []), list) else []:
+        if not isinstance(change, dict):
+            continue
+        operation = change.get("operation")
+        if operation == "set_project":
+            if requested_target is not None:
+                continue
+            field = change.get("field")
+            root = str(field).split(".", 1)[0] if isinstance(field, str) else ""
+            if root in protected_project_fields:
+                continue
+            if _set_json_path(spec, field, change.get("value")):
+                applied.append(f"{field} updated")
+        elif operation == "set_scene":
+            try:
+                index = int(change.get("index"))
+            except (TypeError, ValueError):
+                continue
+            if requested_target is not None:
+                index = requested_target
+            field = change.get("field")
+            if isinstance(field, str) and field.split(".", 1)[0] == "id":
+                continue
+            beats = spec.get("beats", [])
+            if 0 <= index < len(beats) and _set_json_path(beats[index], field, change.get("value")):
+                applied.append(f"scene {index + 1} {field} updated")
+        elif operation == "add_scene" and isinstance(change.get("scene"), dict):
+            scene = dict(change["scene"])
+            scene.pop("id", None)
+            beats = spec.setdefault("beats", [])
+            scene["id"] = len(beats)
+            beats.append(scene)
+            applied.append(f"scene {len(beats)} added")
+        elif operation == "delete_scene":
+            try:
+                index = int(change.get("index"))
+            except (TypeError, ValueError):
+                continue
+            beats = spec.get("beats", [])
+            if 0 <= index < len(beats):
+                beats.pop(index)
+                for i, beat in enumerate(beats):
+                    beat["id"] = i
+                applied.append(f"scene {index + 1} deleted")
+        elif operation == "move_scene":
+            try:
+                source = int(change.get("from"))
+                target = int(change.get("to"))
+            except (TypeError, ValueError):
+                continue
+            beats = spec.get("beats", [])
+            if 0 <= source < len(beats) and 0 <= target < len(beats):
+                beat = beats.pop(source)
+                beats.insert(target, beat)
+                for i, item in enumerate(beats):
+                    item["id"] = i
+                applied.append(f"scene moved from {source + 1} to {target + 1}")
+
+    if applied:
+        sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False), encoding="utf-8")
+        out_dir = proj_dir / "output"
+        if out_dir.exists():
+            (out_dir / "master_checkpoint.json").write_text(json.dumps({"sig": "dirty_after_ai_edit"}), encoding="utf-8")
+
+    reply = str(result.get("reply", "")).strip() or ("Applied requested changes." if applied else "No changes were applied.")
+    history_path = proj_dir / ".ai_chat.json"
+    history = []
+    if history_path.exists():
+        try:
+            history = json.loads(history_path.read_text(encoding="utf-8"))
+        except Exception:
+            history = []
+    history.extend([
+        {"role": "user", "content": message},
+        {"role": "assistant", "content": reply, "applied": applied},
+    ])
+    history_path.write_text(json.dumps(history[-40:], indent=2, ensure_ascii=False), encoding="utf-8")
+    return web.json_response({"reply": reply, "applied": applied, "project": inspect_project(proj_dir)})
 
 
 @routes.get("/api/sfx")

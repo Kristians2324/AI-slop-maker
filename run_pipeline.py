@@ -14,9 +14,11 @@ import hashlib
 import json
 import shutil
 import sys
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from pipeline.config import find_ffprobe
 from pipeline.audio.caption_engine import (
     align_words_to_script,
     extract_word_timestamps,
@@ -272,6 +274,34 @@ def stage_render_visuals(project_dir: Path, force: bool = False) -> None:
     render_all_vox(project_dir, project, force=force)
 
 
+def _raw_clip_matches_output(raw_clip: Path, target_duration: float, aspect: str) -> bool:
+    """Use an already-correct rendered beat directly instead of re-encoding it."""
+    expected = (1920, 1080) if aspect == "16:9" else (1080, 1920)
+    try:
+        probe = subprocess.run(
+            [
+                find_ffprobe(), "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=width,height,r_frame_rate,duration:format=duration",
+                "-of", "json", str(raw_clip),
+            ],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=True,
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0,
+        )
+        probe_data = json.loads(probe.stdout)
+        stream = probe_data["streams"][0]
+        if (int(stream["width"]), int(stream["height"])) != expected:
+            return False
+        num, den = (stream.get("r_frame_rate", "60/1").split("/", 1) + ["1"])[:2]
+        fps = float(num) / float(den)
+        duration = float(stream.get("duration") or probe_data.get("format", {}).get("duration") or 0)
+        return abs(fps - 60.0) < 0.01 and abs(duration - target_duration) <= 0.012
+    except (Exception,):
+        return False
+
+
 def stage_assemble_and_qa(project_dir: Path) -> dict:
     project = load_project(project_dir)
     beats = project["beats"]
@@ -290,6 +320,8 @@ def stage_assemble_and_qa(project_dir: Path) -> dict:
         raw_clip = renders_dir / f"beat_{bid:02d}.mp4"
         if not raw_clip.exists():
             raise FileNotFoundError(f"Missing rendered clip for beat {bid}: {raw_clip}")
+        if _raw_clip_matches_output(raw_clip, float(beat["duration_sec"]), aspect):
+            return raw_clip
         norm_clip = norm_dir / f"norm_{bid:02d}.mp4"
         return normalize_beat_clip(
             input_clip=raw_clip,
@@ -299,7 +331,7 @@ def stage_assemble_and_qa(project_dir: Path) -> dict:
             aspect=aspect,
         )
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         conformed_clips = list(pool.map(_conform_one, enumerate(beats)))
 
     primary_mp4 = out_dir / ("final_video_16x9.mp4" if aspect == "16:9" else "final_short.mp4")

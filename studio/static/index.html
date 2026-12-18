@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Documentary Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=7">
+  <link rel="stylesheet" href="/static/styles.css?v=9">
 </head>
 <body>
 
@@ -63,7 +63,9 @@
         <div class="segmented">
           <button class="seg-item active" id="viewTabOverview" onclick="setViewTab('overview')">Preview</button>
           <button class="seg-item" id="viewTabScript" onclick="setViewTab('script')">Script</button>
+          <button class="seg-item" id="viewTabGraphs" onclick="setViewTab('graphs')">Graphs</button>
           <button class="seg-item" id="viewTabLogs" onclick="setViewTab('logs')">Activity</button>
+          <button class="seg-item" id="viewTabCopilot" onclick="setViewTab('copilot')">AI Copilot</button>
         </div>
 
         <div class="segmented" id="pairFormatSwitch" style="display:none;">
@@ -166,7 +168,21 @@
       </div>
     </div>
 
-    <!-- TAB 3: ACTIVITY -->
+    <!-- TAB 3: GRAPHS -->
+    <div id="paneGraphs" style="display:none;">
+      <div class="section-card">
+        <div class="section-hdr">
+          <h3 class="section-title">Graphs &amp; Data Visuals</h3>
+          <div id="graphsCount" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+        <div id="graphsEmpty" class="graphs-empty" style="display:none;">
+          No graph or gauge scenes are used in this project.
+        </div>
+        <div class="graphs-grid" id="graphsGrid"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: ACTIVITY -->
     <div id="paneLogs" style="display:none;">
       <div class="section-card">
         <div class="section-hdr">
@@ -174,6 +190,47 @@
           <button class="btn-ghost" onclick="clearLogs()">Clear</button>
         </div>
         <div class="log-terminal" id="logBox"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: AI COPILOT -->
+    <div id="paneCopilot" style="display:none;">
+      <div class="copilot-layout">
+        <div class="copilot-chat-card">
+          <div class="copilot-chat-head">
+            <div>
+              <div class="copilot-title">AI Copilot</div>
+              <div class="copilot-subtitle">Ask for edits, then apply them directly to this project.</div>
+            </div>
+            <span class="copilot-status" id="copilotStatus">Ready</span>
+          </div>
+          <div class="copilot-messages" id="copilotMessages">
+            <div class="copilot-empty">
+              <div class="copilot-empty-mark">AI</div>
+              <strong>Shape this video in conversation</strong>
+              <span>Try “make scene 4 more tense,” “change the chart to horizontal bars,” or “move scene 3 before scene 2.”</span>
+            </div>
+          </div>
+          <div class="copilot-quick-actions">
+            <label for="copilotSceneTarget" style="font-size:12px;color:var(--muted);">Edit target</label>
+            <select id="copilotSceneTarget" style="margin-right:auto;">
+              <option value="">Whole project / inferred scene</option>
+            </select>
+            <button onclick="sendCopilotPrompt('Make the opening hook more urgent and punchy.')">Punch up opening</button>
+            <button onclick="sendCopilotPrompt('Make the narration clearer and less repetitive.')">Improve clarity</button>
+            <button onclick="sendCopilotPrompt('Suggest 5 stronger YouTube titles, then use the best one.')">Improve title</button>
+            <button onclick="sendCopilotMessage(true)">Apply & rebuild video</button>
+          </div>
+          <div class="copilot-composer">
+            <textarea id="copilotInput" rows="2" placeholder="Describe what you want to change..." onkeydown="copilotComposerKeydown(event)"></textarea>
+            <button id="copilotSend" onclick="sendCopilotMessage()">Send</button>
+          </div>
+        </div>
+        <div class="copilot-info-card">
+          <div class="copilot-info-title">Direct controls</div>
+          <p>Select a scene above to put Copilot in scene-edit mode. It will follow your instruction for that scene even when the wording does not name a field. Requests mentioning “scene 4” are also inferred automatically.</p>
+          <div class="copilot-note">Edits are saved immediately. Use <strong>Rebuild</strong> on Preview to regenerate the rendered video.</div>
+        </div>
       </div>
     </div>
 
@@ -211,6 +268,20 @@
       <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
       <button class="btn-danger-solid" id="btnConfirmDelete" onclick="confirmDeleteProject()">Yes, Delete Permanently</button>
     </div>
+  </div>
+</div>
+
+<!-- GRAPH REPLACEMENT MODAL -->
+<div class="modal-bg" id="graphReplaceModal" onclick="if(event.target===this)closeGraphReplaceModal()">
+  <div class="modal wide">
+    <div class="row" style="justify-content: space-between; margin-bottom: 14px;">
+      <strong id="graphReplaceTitle">Replace Graph</strong>
+      <button class="btn-ghost" onclick="closeGraphReplaceModal()">Close</button>
+    </div>
+    <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">
+      Choose an existing project image to replace this graph scene while keeping the narration and timing.
+    </p>
+    <div class="graph-image-picker" id="graphImagePicker"></div>
   </div>
 </div>
 
@@ -276,6 +347,30 @@
       <span id="aiSettingsStatus" style="font-size:12px; color:var(--muted); margin-left:8px;"></span>
     </div>
     <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px;">
+      <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 4px;">Visual style policy</div>
+      <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 12px;">Choose how much motion and visual annotation new renders may use.</div>
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="visualImageMotion">Image motion</label>
+      <select id="visualImageMotion" style="width:100%; margin-bottom:10px;">
+        <option value="still">Still images (recommended)</option>
+        <option value="subtle">Subtle pan / zoom</option>
+        <option value="standard">Standard camera motion</option>
+      </select>
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="visualCallouts">Photo callouts</label>
+      <select id="visualCallouts" style="width:100%; margin-bottom:10px;">
+        <option value="off">Off (recommended)</option>
+        <option value="on">Allow explicit callouts</option>
+      </select>
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="visualCharts">Graphs and gauges</label>
+      <select id="visualCharts" style="width:100%; margin-bottom:12px;">
+        <option value="necessary">Necessary to convey data (recommended)</option>
+        <option value="off">Off (use photos / documents)</option>
+        <option value="minimal">Minimal (occasional)</option>
+        <option value="all">Allow all generated charts</option>
+      </select>
+      <button class="btn-secondary" onclick="saveVisualSettings(this)">Save visual policy</button>
+      <span id="visualSettingsStatus" style="font-size:12px; color:var(--muted); margin-left:8px;"></span>
+    </div>
+    <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px;">
       <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 4px;">YouTube Account</div>
       <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 12px;" id="ytAuthStatusTxt">Connect once to upload Private drafts in one click.</div>
       <div class="row">
@@ -298,6 +393,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=8"></script>
+<script src="/static/app.js?v=9"></script>
 </body>
 </html>

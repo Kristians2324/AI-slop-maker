@@ -6,6 +6,13 @@ __pycache__/
 
 # Secrets, OAuth tokens, local settings & runtime logs (NEVER commit!)
 credentials/
+studio_settings.json
+**/studio_settings.json
+*api*key*.json
+*api*key*.env
+.env
+.env.*
+!.env.example
 *.secret*
 *client_secrets*.json
 *token*.json

@@ -9,6 +9,7 @@ let lastRenderedCount = -1;
 let lastFailedAction = null;
 let activeArchivePhotoKey = "";
 let archiveHitsCache = [];
+let activeGraphBeatId = null;
 
 async function api(path, opts = {}) {
   const headers = opts.body instanceof FormData ? {} : { "Content-Type": "application/json" };
@@ -86,11 +87,100 @@ function estimateEta(pct, elapsedSec) {
 function setViewTab(tab) {
   document.getElementById("viewTabOverview").className = "seg-item" + (tab === "overview" ? " active" : "");
   document.getElementById("viewTabScript").className = "seg-item" + (tab === "script" ? " active" : "");
+  document.getElementById("viewTabGraphs").className = "seg-item" + (tab === "graphs" ? " active" : "");
   document.getElementById("viewTabLogs").className = "seg-item" + (tab === "logs" ? " active" : "");
+  document.getElementById("viewTabCopilot").className = "seg-item" + (tab === "copilot" ? " active" : "");
 
   document.getElementById("paneOverview").style.display = tab === "overview" ? "block" : "none";
   document.getElementById("paneScript").style.display = tab === "script" ? "block" : "none";
+  document.getElementById("paneGraphs").style.display = tab === "graphs" ? "block" : "none";
   document.getElementById("paneLogs").style.display = tab === "logs" ? "block" : "none";
+  document.getElementById("paneCopilot").style.display = tab === "copilot" ? "block" : "none";
+  if (tab === "copilot") loadCopilotHistory();
+}
+
+function appendCopilotMessage(role, content, applied) {
+  const box = document.getElementById("copilotMessages");
+  const empty = box.querySelector(".copilot-empty");
+  if (empty) empty.remove();
+  const msg = document.createElement("div");
+  msg.className = `copilot-message ${role}`;
+  const label = role === "user" ? "You" : "AI Copilot";
+  let html = `<div class="copilot-message-label">${label}</div><div class="copilot-message-body">${esc(content).replace(/\n/g, "<br>")}</div>`;
+  if (applied && applied.length) {
+    html += `<div class="copilot-applied">${applied.map((x) => `✓ ${esc(x)}`).join("<br>")}</div>`;
+  }
+  msg.innerHTML = html;
+  box.appendChild(msg);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function loadCopilotHistory() {
+  if (!currentSlug) return;
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(currentSlug)}/copilot/history`);
+    const box = document.getElementById("copilotMessages");
+    box.innerHTML = "";
+    const messages = data.messages || [];
+    if (!messages.length) {
+      box.innerHTML = `<div class="copilot-empty"><div class="copilot-empty-mark">AI</div><strong>Shape this video in conversation</strong><span>Try “make scene 4 more tense,” “change the chart to horizontal bars,” or “move scene 3 before scene 2.”</span></div>`;
+      return;
+    }
+    messages.forEach((m) => appendCopilotMessage(m.role, m.content, m.applied));
+  } catch (e) {
+    // Leave the chat usable even if history cannot be read.
+  }
+}
+
+function copilotComposerKeydown(event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendCopilotMessage();
+  }
+}
+
+function sendCopilotPrompt(text, rebuildAfterApply = false) {
+  document.getElementById("copilotInput").value = text;
+  sendCopilotMessage(rebuildAfterApply);
+}
+
+async function sendCopilotMessage(rebuildAfterApply = false) {
+  if (!currentSlug) return;
+  const input = document.getElementById("copilotInput");
+  const message = input.value.trim();
+  if (!message) return;
+  const sceneTarget = document.getElementById("copilotSceneTarget");
+  const targetScene = sceneTarget ? sceneTarget.value : "";
+  const send = document.getElementById("copilotSend");
+  send.disabled = true;
+  input.disabled = true;
+  document.getElementById("copilotStatus").textContent = "Thinking...";
+  appendCopilotMessage("user", message);
+  input.value = "";
+  try {
+    const data = await api(`/api/projects/${encodeURIComponent(currentSlug)}/copilot/chat`, {
+      method: "POST",
+      body: JSON.stringify({ message, target_scene: targetScene === "" ? null : Number(targetScene) }),
+    });
+    if (data.error) throw new Error(data.error);
+    appendCopilotMessage("assistant", data.reply, data.applied);
+    document.getElementById("copilotStatus").textContent = data.applied && data.applied.length ? `${data.applied.length} edit(s) applied` : "Ready";
+    if (data.project) {
+      currentProject = data.project;
+      renderWorkspace(data.project);
+      setViewTab("copilot");
+    }
+    if (rebuildAfterApply && data.applied && data.applied.length) {
+      document.getElementById("copilotStatus").textContent = "Edits applied — rebuilding video...";
+      await startBuild(true);
+    }
+  } catch (e) {
+    appendCopilotMessage("assistant", `Could not complete the request: ${e.message || e}`);
+    document.getElementById("copilotStatus").textContent = "Needs attention";
+  } finally {
+    send.disabled = false;
+    input.disabled = false;
+  }
 }
 
 /* Sidebar Episodes List */
@@ -205,6 +295,7 @@ function updateHeroStageState() {
 function renderWorkspace(p) {
   const emptyView = document.getElementById("emptyProjectsView");
   if (emptyView) emptyView.style.display = "none";
+  document.documentElement.dataset.videoEra = p.era_style || "contemporary";
   document.getElementById("projectView").style.display = "block";
   document.getElementById("projHeaderTitle").textContent = p.title.replace(" #Shorts", "");
 
@@ -273,6 +364,147 @@ function renderWorkspace(p) {
   });
 
   renderScriptScenes(p);
+  renderGraphs(p);
+  const sceneTarget = document.getElementById("copilotSceneTarget");
+  if (sceneTarget) {
+    const previous = sceneTarget.value;
+    sceneTarget.innerHTML = `<option value="">Whole project / inferred scene</option>` +
+      (p.beats || []).map((beat, index) =>
+        `<option value="${index}">Scene ${index + 1}: ${esc((beat.badge || beat.scene_type || "scene").slice(0, 55))}</option>`
+      ).join("");
+    if ([...sceneTarget.options].some((option) => option.value === previous)) {
+      sceneTarget.value = previous;
+    }
+  }
+}
+
+function isGraphBeat(beat) {
+  return ["data_chart", "altitude_gauge"].includes(beat.scene_type);
+}
+
+function graphPreviewHtml(beat) {
+  if (beat.clip_url) {
+    return `<video class="graph-preview-video" src="${esc(beat.clip_url)}" muted controls preload="metadata"></video>`;
+  }
+  if (beat.scene_type === "data_chart") {
+    const bars = (beat.bars || []).slice(0, 5);
+    const max = Math.max(1, ...bars.map((bar) => Number(bar.value || 0)));
+    return `<div class="graph-fallback chart-fallback">
+      <div class="graph-fallback-title">${esc(beat.chart_title || "Data chart")}</div>
+      ${bars.map((bar) => `
+        <div class="fallback-bar-row">
+          <span>${esc(bar.label || "")}</span>
+          <div class="fallback-bar-track"><div class="fallback-bar" style="width:${Math.max(3, Number(bar.value || 0) / max * 100)}%"></div></div>
+          <strong>${esc(String(bar.value || ""))}${esc(beat.unit || "")}</strong>
+        </div>`).join("")}
+    </div>`;
+  }
+  const actual = Number(beat.gauge_actual || 0);
+  const max = Math.max(actual, Number(beat.gauge_max || 100));
+  return `<div class="graph-fallback gauge-fallback">
+    <div class="graph-fallback-title">${esc(beat.badge || "Gauge")}</div>
+    <div class="fallback-gauge-track"><div class="fallback-gauge-fill" style="width:${Math.min(100, actual / max * 100)}%"></div></div>
+    <div class="fallback-gauge-labels"><span>${esc(beat.safe_label || "Safe")}</span><strong>${esc(String(actual))}${esc(beat.unit || "")}</strong></div>
+  </div>`;
+}
+
+function renderGraphs(p) {
+  const grid = document.getElementById("graphsGrid");
+  const empty = document.getElementById("graphsEmpty");
+  const count = document.getElementById("graphsCount");
+  const graphs = (p.beats || []).filter(isGraphBeat);
+  grid.innerHTML = "";
+  count.textContent = `${graphs.length} scene${graphs.length === 1 ? "" : "s"}`;
+  empty.style.display = graphs.length ? "none" : "block";
+  graphs.forEach((beat) => {
+    const beatId = beat.id;
+    const card = document.createElement("div");
+    card.className = "graph-card";
+    card.innerHTML = `
+      <div class="graph-preview">${graphPreviewHtml(beat)}</div>
+      <div class="graph-card-body">
+        <div class="graph-card-kicker">${esc(beat.scene_type === "data_chart" ? "Data chart" : "Gauge")} • Scene ${beatId + 1}</div>
+        <h4>${esc(beat.chart_title || beat.badge || "Graph scene")}</h4>
+        <p>${esc(beat.narration || "")}</p>
+        <div class="graph-actions">
+          <button class="btn-secondary" onclick="openGraphReplaceModal(${beatId})">Replace with image</button>
+          <button class="btn-danger-soft" onclick="removeGraph(${beatId})">Remove graph</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function openGraphReplaceModal(beatId) {
+  activeGraphBeatId = beatId;
+  document.getElementById("graphReplaceTitle").textContent = "Replace Graph";
+  const picker = document.getElementById("graphImagePicker");
+  picker.innerHTML = "";
+  const photos = (currentProject.photos || []).filter((photo) => photo.exists);
+  if (!photos.length) {
+    picker.innerHTML = `<div class="graphs-empty">No project images are available yet.</div>`;
+  } else {
+    photos.forEach((photo) => {
+      const cleanName = photo.key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      const option = document.createElement("button");
+      option.className = "graph-image-option";
+      option.innerHTML = `<img src="${esc(photo.url)}" alt="${esc(cleanName)}"><span>${esc(cleanName)}</span>`;
+      option.onclick = () => replaceGraphWithPhoto(photo.key);
+      picker.appendChild(option);
+    });
+  }
+  document.getElementById("graphReplaceModal").classList.add("open");
+}
+
+function closeGraphReplaceModal() {
+  document.getElementById("graphReplaceModal").classList.remove("open");
+  activeGraphBeatId = null;
+}
+
+async function saveGraphBeatChanges(mutator) {
+  if (!currentSlug || !currentProject) return;
+  const beats = (currentProject.beats || []).map((beat) => {
+    const copy = {
+      id: beat.id,
+      badge: beat.badge,
+      scene_type: beat.scene_type,
+      photo: beat.photo,
+      narration: beat.narration,
+    };
+    if (mutator) mutator(copy);
+    return copy;
+  });
+  const res = await api(`/api/projects/${encodeURIComponent(currentSlug)}/save`, {
+    method: "POST",
+    body: JSON.stringify({ beats }),
+  });
+  if (res.ok) {
+    currentProject = res.project;
+    renderWorkspace(res.project);
+  }
+}
+
+async function replaceGraphWithPhoto(photoKey) {
+  if (activeGraphBeatId === null) return;
+  const beatId = activeGraphBeatId;
+  closeGraphReplaceModal();
+  await saveGraphBeatChanges((beat) => {
+    if (beat.id === beatId) {
+      beat.scene_type = "archival_photo";
+      beat.photo = photoKey;
+    }
+  });
+}
+
+async function removeGraph(beatId) {
+  if (!confirm("Remove this graph and use an existing project image in its place?")) return;
+  const fallback = (currentProject.photos || []).find((photo) => photo.exists);
+  await saveGraphBeatChanges((beat) => {
+    if (beat.id === beatId) {
+      beat.scene_type = "archival_photo";
+      beat.photo = fallback ? fallback.key : "";
+    }
+  });
 }
 
 function renderScriptScenes(p) {
@@ -528,6 +760,9 @@ async function openSettings() {
     document.getElementById("openAIBaseUrl").value = s.openai_base_url || "";
     document.getElementById("openAIApiKey").value = s.openai_api_key || "";
     document.getElementById("openAIModel").value = s.openai_model || "";
+    document.getElementById("visualImageMotion").value = s.visual_image_motion || "still";
+    document.getElementById("visualCallouts").value = s.visual_callouts || "off";
+    document.getElementById("visualCharts").value = s.visual_charts || "necessary";
     toggleAIProviderFields();
     const st = await api("/api/youtube/status");
     document.getElementById("ytAuthStatusTxt").textContent =
@@ -557,6 +792,29 @@ async function saveAISettings(btn) {
         openai_base_url: document.getElementById("openAIBaseUrl").value,
         openai_api_key: document.getElementById("openAIApiKey").value,
         openai_model: document.getElementById("openAIModel").value,
+      }),
+    });
+    if (res.error) throw new Error(res.error);
+    status.textContent = "Saved.";
+  } catch (e) {
+    status.textContent = "Could not save.";
+  } finally {
+    btn.textContent = old;
+  }
+}
+
+async function saveVisualSettings(btn) {
+  const status = document.getElementById("visualSettingsStatus");
+  const old = btn.textContent;
+  btn.textContent = "Saving...";
+  status.textContent = "";
+  try {
+    const res = await api("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({
+        visual_image_motion: document.getElementById("visualImageMotion").value,
+        visual_callouts: document.getElementById("visualCallouts").value,
+        visual_charts: document.getElementById("visualCharts").value,
       }),
     });
     if (res.error) throw new Error(res.error);
