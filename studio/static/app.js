@@ -172,7 +172,8 @@ async function sendCopilotMessage(rebuildAfterApply = false) {
     }
     if (rebuildAfterApply && data.applied && data.applied.length) {
       document.getElementById("copilotStatus").textContent = "Edits applied — rebuilding video...";
-      await startBuild(true);
+      // Normal rebuild uses per-project/per-beat checkpoints, so unchanged audio and scenes stay cached.
+      await startBuild(false);
     }
   } catch (e) {
     appendCopilotMessage("assistant", `Could not complete the request: ${e.message || e}`);

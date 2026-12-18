@@ -219,7 +219,7 @@
             <button onclick="sendCopilotPrompt('Make the opening hook more urgent and punchy.')">Punch up opening</button>
             <button onclick="sendCopilotPrompt('Make the narration clearer and less repetitive.')">Improve clarity</button>
             <button onclick="sendCopilotPrompt('Suggest 5 stronger YouTube titles, then use the best one.')">Improve title</button>
-            <button onclick="sendCopilotMessage(true)">Apply & rebuild video</button>
+            <button onclick="sendCopilotMessage(true)">Apply & rebuild video (cached)</button>
           </div>
           <div class="copilot-composer">
             <textarea id="copilotInput" rows="2" placeholder="Describe what you want to change..." onkeydown="copilotComposerKeydown(event)"></textarea>
@@ -229,7 +229,7 @@
         <div class="copilot-info-card">
           <div class="copilot-info-title">Direct controls</div>
           <p>Select a scene above to put Copilot in scene-edit mode. It will follow your instruction for that scene even when the wording does not name a field. Requests mentioning “scene 4” are also inferred automatically.</p>
-          <div class="copilot-note">Edits are saved immediately. Use <strong>Rebuild</strong> on Preview to regenerate the rendered video.</div>
+          <div class="copilot-note">Edits are saved immediately. Rebuild uses cached unchanged stages and scenes; a force rebuild is only needed for troubleshooting.</div>
         </div>
       </div>
     </div>
