@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 from pipeline.config import VIDEO_HEIGHT, VIDEO_WIDTH, find_ffmpeg, find_ffprobe
+
+_SUBPROC_FLAGS = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
 
 def run_automated_qa(
@@ -38,9 +41,11 @@ def run_automated_qa(
             "json",
             str(video_path),
         ],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=True,
+        creationflags=_SUBPROC_FLAGS,
     )
     info = json.loads(probe_res.stdout)
     streams = info.get("streams", [])
@@ -86,6 +91,7 @@ def run_automated_qa(
         subprocess.run(
             [
                 ffmpeg,
+                "-nostdin",
                 "-y",
                 "-ss",
                 f"{ts:.2f}",
@@ -97,8 +103,10 @@ def run_automated_qa(
                 "3",
                 str(f_path),
             ],
+            stdin=subprocess.DEVNULL,
             check=True,
             capture_output=True,
+            creationflags=_SUBPROC_FLAGS,
         )
         tile = Image.open(f_path).convert("RGB").resize((cell_w, cell_h), Image.Resampling.LANCZOS)
         # Check mean brightness to catch accidental black renders

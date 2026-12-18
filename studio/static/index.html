@@ -250,6 +250,32 @@
       </label>
     </div>
     <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px;">
+      <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 4px;">AI Script Engine</div>
+      <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 12px;">Configure the AI used to generate scripts and project specs. Keys are stored locally.</div>
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="llmProvider">Provider</label>
+      <select id="llmProvider" onchange="toggleAIProviderFields()" style="width:100%; margin-bottom:12px;">
+        <option value="wikipedia_offline">Offline Wikipedia draft</option>
+        <option value="gemini_free">Google Gemini API</option>
+        <option value="openai_compat">OpenAI-compatible API</option>
+      </select>
+      <div id="geminiSettings">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="geminiApiKey">Gemini API key</label>
+        <input id="geminiApiKey" type="password" autocomplete="off" style="width:100%; margin-bottom:8px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="geminiModel">Gemini model</label>
+        <input id="geminiModel" type="text" style="width:100%; margin-bottom:12px;">
+      </div>
+      <div id="openaiSettings">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="openAIBaseUrl">API base URL</label>
+        <input id="openAIBaseUrl" type="text" style="width:100%; margin-bottom:8px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="openAIApiKey">API key (optional for local servers)</label>
+        <input id="openAIApiKey" type="password" autocomplete="off" style="width:100%; margin-bottom:8px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:4px;" for="openAIModel">Model</label>
+        <input id="openAIModel" type="text" style="width:100%; margin-bottom:12px;">
+      </div>
+      <button class="btn-secondary" onclick="saveAISettings(this)">Save AI settings</button>
+      <span id="aiSettingsStatus" style="font-size:12px; color:var(--muted); margin-left:8px;"></span>
+    </div>
+    <div style="padding: 14px; background: var(--card-2); border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px;">
       <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 4px;">YouTube Account</div>
       <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 12px;" id="ytAuthStatusTxt">Connect once to upload Private drafts in one click.</div>
       <div class="row">
@@ -272,6 +298,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=7"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>

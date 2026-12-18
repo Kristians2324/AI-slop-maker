@@ -23,7 +23,7 @@ from pipeline.audio.caption_engine import (
     generate_multilingual_subtitles_and_metadata,
     generate_viral_ass_captions,
 )
-from pipeline.audio.sfx_engine import build_sfx_track
+from pipeline.audio.sfx_engine import SFX_ENGINE_VERSION, build_sfx_track, export_sfx_library
 from pipeline.audio.tts_engine import (
     generate_voiceover_chatterbox,
     generate_voiceover_edge,
@@ -167,10 +167,15 @@ def stage_audio_and_captions(project_dir: Path, force: bool = False) -> dict:
                 saved_sig = json.loads(ckpt_path.read_text(encoding="utf-8")).get("sig")
             except Exception:
                 saved_sig = None
-        # Backfill checkpoint if files already exist from current script
+        # Backfill checkpoint if files already exist from current script (always ensure motion-synced SFX is up to date!)
         if saved_sig in (None, sig):
-            ckpt_path.write_text(json.dumps({"sig": sig, "voice_profile": voice_profile, "bgm_mood": bgm_mood}), encoding="utf-8")
-            print(f"[Stage: Audio] ✓ Saved audio & subtitles checkpoint verified ({voice_profile} voice) — skipping regeneration!", flush=True)
+            total_cached_dur = float(beats[-1].get("end_sec", project.get("total_duration_sec", 60.0))) if beats else 60.0
+            build_sfx_track(beats=beats, total_sec=total_cached_dur, out_wav=sfx_wav)
+            ckpt_path.write_text(
+                json.dumps({"sig": sig, "voice_profile": voice_profile, "bgm_mood": bgm_mood, "sfx_v": SFX_ENGINE_VERSION}),
+                encoding="utf-8",
+            )
+            print(f"[Stage: Audio] ✓ Saved audio & subtitles checkpoint verified ({voice_profile} voice) + motion-synced SFX refreshed!", flush=True)
             return project
 
     voice_engine = project.get("voice_engine", "chatterbox")
@@ -299,7 +304,9 @@ def stage_assemble_and_qa(project_dir: Path) -> dict:
 
     primary_mp4 = out_dir / ("final_video_16x9.mp4" if aspect == "16:9" else "final_short.mp4")
     sfx_candidate = audio_dir / "sfx.wav"
-    print(f"[Stage: Assemble] Mastering {aspect} MP4 (-14 LUFS audio mix + burned-in captions via RTX 5080 NVENC)...", flush=True)
+    total_dur_est = float(beats[-1].get("end_sec", project.get("total_duration_sec", 60.0))) if beats else 60.0
+    build_sfx_track(beats=beats, total_sec=total_dur_est, out_wav=sfx_candidate)
+    print(f"[Stage: Assemble] Mastering {aspect} MP4 (-14 LUFS audio mix + motion-synced SFX + burned-in captions via RTX 5080 NVENC)...", flush=True)
     assemble_master_video(
         beat_clips=conformed_clips,
         voiceover_wav=audio_dir / "voiceover.wav",

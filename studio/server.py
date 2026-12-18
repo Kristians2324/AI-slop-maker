@@ -42,13 +42,26 @@ from studio.supervisor import SUPERVISOR
 from studio.worker import SETTINGS_PATH, load_settings
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+SECRET_MASK = "********"
+
+
+def public_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
+    public = dict(settings)
+    for key in ("gemini_api_key", "openai_api_key"):
+        public[key] = SECRET_MASK if str(settings.get(key, "")).strip() else ""
+    return public
 
 
 def save_settings(new_data: Dict[str, Any]) -> Dict[str, Any]:
     merged = load_settings()
-    for k in ("llm_provider", "gemini_api_key", "gemini_model", "openai_base_url", "openai_api_key", "openai_model"):
+    for k in ("llm_provider", "gemini_model", "openai_base_url", "openai_model"):
         if k in new_data:
             merged[k] = str(new_data[k]).strip()
+    for k in ("gemini_api_key", "openai_api_key"):
+        if k in new_data:
+            value = str(new_data[k]).strip()
+            if value != SECRET_MASK:
+                merged[k] = value
     if "pause_between_stages" in new_data:
         merged["pause_between_stages"] = bool(new_data["pause_between_stages"])
     SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -206,13 +219,14 @@ async def api_clear_logs(_req: web.Request) -> web.Response:
 
 @routes.get("/api/settings")
 async def api_get_settings(_req: web.Request) -> web.Response:
-    return web.json_response(load_settings())
+    return web.json_response(public_settings(load_settings()))
 
 
 @routes.post("/api/settings")
 async def api_save_settings(req: web.Request) -> web.Response:
     body = await req.json()
-    return web.json_response({"ok": True, "settings": save_settings(body)})
+    saved = save_settings(body)
+    return web.json_response({"ok": True, "settings": public_settings(saved)})
 
 
 @routes.get("/api/sfx")

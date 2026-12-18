@@ -27,31 +27,41 @@ function escJs(s) {
   return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-/* Simplify technical step messages into clean, official plain English */
+/* Simplify technical step messages into clean, official plain English (keeping [1/2] Full vs [2/2] Short clear!) */
 function friendlyStepText(raw, stageNum) {
   const txt = String(raw || "");
+  const pairPrefix = txt.includes("1/2")
+    ? "Full Video (1/2): "
+    : txt.includes("2/2")
+      ? "Short (2/2): "
+      : "";
   const mVoice = txt.match(/Synthesizing voiceover .*?Scene (\d+) of (\d+)/i);
   if (mVoice) {
-    return `Creating voiceover (scene ${mVoice[1]} of ${mVoice[2]})...`;
+    return `${pairPrefix}Creating voiceover (scene ${mVoice[1]} of ${mVoice[2]})...`;
   }
   const mBeat = txt.match(/Beat (\d+) of (\d+)/i);
   if (mBeat) {
-    return `Animating 60 FPS scene ${mBeat[1]} of ${mBeat[2]}...`;
+    return `${pairPrefix}Animating 60 FPS scene ${mBeat[1]} of ${mBeat[2]}...`;
+  }
+  const mEnc = txt.match(/Encoding final 60 FPS MP4 \(\d+%\)/i);
+  if (mEnc) {
+    return `${pairPrefix}${mEnc[0]}...`;
+  }
+  if (/Mixing voiceover|generating thumbnail/i.test(txt)) {
+    return `${pairPrefix}${txt.replace(/^\[[12]\/2[^\]]*\]\s*/, "")}`;
   }
   if (stageNum === 1 || stageNum === 2) {
     return txt || (stageNum === 1 ? "Writing documentary script..." : "Gathering archival images...");
   }
   if (stageNum === 3) {
-    if (txt.includes("2/2")) return "Creating voiceover and subtitles for Short...";
-    return "Creating voiceover and subtitles...";
+    return `${pairPrefix}Creating voiceover and subtitles...`;
   }
   if (stageNum === 4) {
-    if (txt.includes("2/2")) return "Animating scenes for Short...";
-    return "Animating scenes...";
+    return `${pairPrefix}Animating scenes...`;
   }
   if (stageNum === 5) {
     if (txt.toLowerCase().includes("youtube") || txt.toLowerCase().includes("uploading")) return txt;
-    return "Finishing final video...";
+    return `${pairPrefix}Finishing final video...`;
   }
   return txt || "Working...";
 }
@@ -512,11 +522,50 @@ async function openSettings() {
   try {
     const s = await api("/api/settings");
     document.getElementById("chkPauseStages").checked = Boolean(s.pause_between_stages);
+    document.getElementById("llmProvider").value = s.llm_provider || "wikipedia_offline";
+    document.getElementById("geminiApiKey").value = s.gemini_api_key || "";
+    document.getElementById("geminiModel").value = s.gemini_model || "";
+    document.getElementById("openAIBaseUrl").value = s.openai_base_url || "";
+    document.getElementById("openAIApiKey").value = s.openai_api_key || "";
+    document.getElementById("openAIModel").value = s.openai_model || "";
+    toggleAIProviderFields();
     const st = await api("/api/youtube/status");
     document.getElementById("ytAuthStatusTxt").textContent =
       st.message || (st.is_authenticated ? "YouTube account is connected." : "Connect once to upload Private drafts in one click.");
   } catch (e) {}
   document.getElementById("settingsModal").classList.add("open");
+}
+
+function toggleAIProviderFields() {
+  const provider = document.getElementById("llmProvider").value;
+  document.getElementById("geminiSettings").style.display = provider === "gemini_free" ? "block" : "none";
+  document.getElementById("openaiSettings").style.display = provider === "openai_compat" ? "block" : "none";
+}
+
+async function saveAISettings(btn) {
+  const status = document.getElementById("aiSettingsStatus");
+  const old = btn.textContent;
+  btn.textContent = "Saving...";
+  status.textContent = "";
+  try {
+    const res = await api("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({
+        llm_provider: document.getElementById("llmProvider").value,
+        gemini_api_key: document.getElementById("geminiApiKey").value,
+        gemini_model: document.getElementById("geminiModel").value,
+        openai_base_url: document.getElementById("openAIBaseUrl").value,
+        openai_api_key: document.getElementById("openAIApiKey").value,
+        openai_model: document.getElementById("openAIModel").value,
+      }),
+    });
+    if (res.error) throw new Error(res.error);
+    status.textContent = "Saved.";
+  } catch (e) {
+    status.textContent = "Could not save.";
+  } finally {
+    btn.textContent = old;
+  }
 }
 
 async function openYouTubeSetupGuide() {

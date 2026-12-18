@@ -103,6 +103,7 @@ def _render_single_project(
         f"Up Next: Ready to watch",
         flush=True,
     )
+    print(f"@@PCT_RANGE|{p3}|{min(99, pct_base + pct_span)}", flush=True)
     return stage_assemble_and_qa(proj_dir)
 
 

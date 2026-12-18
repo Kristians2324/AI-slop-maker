@@ -58,6 +58,7 @@ def normalize_beat_clip(
             "json",
             str(input_clip),
         ],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=True,
@@ -121,10 +122,10 @@ def normalize_beat_clip(
         ["-c:v", "libx264", "-preset", "fast", "-profile:v", "high", "-crf", "18"],
     ):
         cmd = [
-            ffmpeg, "-y", "-i", str(input_clip), "-t", f"{target_duration:.3f}",
+            ffmpeg, "-nostdin", "-y", "-i", str(input_clip), "-t", f"{target_duration:.3f}",
             "-vf", vf, "-an", *enc_args, "-video_track_timescale", "15360", "-pix_fmt", "yuv420p", str(tmp_out),
         ]
-        res = subprocess.run(cmd, capture_output=True, creationflags=_SUBPROC_FLAGS)
+        res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, creationflags=_SUBPROC_FLAGS)
         if res.returncode == 0 and tmp_out.exists():
             tmp_out.replace(output_clip)
             meta_path.write_text(json.dumps(expected_meta), encoding="utf-8")
@@ -160,7 +161,7 @@ def assemble_master_video(
         audio_filter = (
             "[0:a]aresample=44100,pan=stereo|c0=c0|c1=c0,volume=1.06[vo];"
             "[1:a]aresample=44100,volume=0.13[bgm];"
-            "[2:a]aresample=44100,volume=0.48[sfx];"
+            "[2:a]aresample=44100,volume=0.56[sfx];"
             "[vo][bgm][sfx]amix=inputs=3:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
         )
         audio_inputs = ["-i", str(voiceover_wav), "-i", str(bgm_wav), "-i", str(sfx_wav)]
@@ -172,9 +173,11 @@ def assemble_master_video(
         )
         audio_inputs = ["-i", str(voiceover_wav), "-i", str(bgm_wav)]
 
+    print("[Master Progress] 10%|Mixing voiceover, music & SFX (-14 LUFS)...", flush=True)
     subprocess.run(
         [
             ffmpeg,
+            "-nostdin",
             "-y",
             *audio_inputs,
             "-filter_complex",
@@ -187,6 +190,7 @@ def assemble_master_video(
             "192k",
             str(mixed_audio),
         ],
+        stdin=subprocess.DEVNULL,
         check=True,
         capture_output=True,
         creationflags=_SUBPROC_FLAGS,
@@ -199,7 +203,7 @@ def assemble_master_video(
             ffprobe, "-v", "error", "-show_entries", "format=duration",
             "-of", "default=noprint_wrappers=1:nokey=1", str(mixed_audio),
         ],
-        capture_output=True, text=True, check=True, creationflags=_SUBPROC_FLAGS,
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True, creationflags=_SUBPROC_FLAGS,
     )
     total_dur = max(1.0, float(dur_probe.stdout.strip() or 60.0))
 
@@ -211,14 +215,24 @@ def assemble_master_video(
     )
 
     tmp_master = output_mp4.with_suffix(".tmp.mp4")
-    # Try RTX 5080 hardware encoder (h264_nvenc) first, fallback cleanly to libx264
+    err_log_path = work_dir / "ffmpeg_master.err.log"
+    last_stderr = ""
+    # Try RTX 5080 hardware encoder (h264_nvenc) first, fallback cleanly to libx264, streaming live progress!
     for encoder_args in (
         ["-c:v", "h264_nvenc", "-preset", "p5", "-profile:v", "high", "-cq", "19", "-b:v", "8M"],
         ["-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-crf", "18"],
     ):
         cmd = [
             ffmpeg,
+            "-nostdin",
+            "-nostats",
+            "-loglevel",
+            "error",
             "-y",
+            "-progress",
+            "pipe:1",
+            "-stats_period",
+            "0.75",
             "-f",
             "concat",
             "-safe",
@@ -239,13 +253,45 @@ def assemble_master_video(
             "+faststart",
             str(tmp_master),
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, creationflags=_SUBPROC_FLAGS)
-        if res.returncode == 0 and tmp_master.exists() and tmp_master.stat().st_size > 16384:
+        with open(err_log_path, "w", encoding="utf-8", errors="replace") as err_f:
+            proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=err_f,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                creationflags=_SUBPROC_FLAGS,
+            )
+            last_bucket = -1
+            assert proc.stdout is not None
+            for raw_line in proc.stdout:
+                sline = raw_line.strip()
+                if sline.startswith("out_time_us=") or sline.startswith("out_time_ms="):
+                    try:
+                        us = int(sline.split("=", 1)[1])
+                        enc_ratio = max(0.0, min(1.0, (us / 1_000_000.0) / total_dur))
+                        # Map video encode cleanly across 18% -> 88% of Stage 5
+                        stage5_pct = 18 + int(enc_ratio * 70)
+                        bucket = stage5_pct // 4
+                        if bucket > last_bucket:
+                            last_bucket = bucket
+                            print(
+                                f"[Master Progress] {stage5_pct}%|Encoding final 60 FPS MP4 ({int(enc_ratio * 100)}%)...",
+                                flush=True,
+                            )
+                    except ValueError:
+                        pass
+            proc.wait()
+        last_stderr = err_log_path.read_text(encoding="utf-8", errors="replace") if err_log_path.exists() else ""
+        if proc.returncode == 0 and tmp_master.exists() and tmp_master.stat().st_size > 16384:
             tmp_master.replace(output_mp4)
+            print("[Master Progress] 92%|Final MP4 saved — generating thumbnail & running QA...", flush=True)
             return output_mp4
 
     tmp_master.unlink(missing_ok=True)
-    raise RuntimeError(f"FFmpeg final assembly failed: {res.stderr[-800:]}")
+    raise RuntimeError(f"FFmpeg final assembly failed: {last_stderr[-800:]}")
 
 
 def generate_thumbnail(
@@ -264,6 +310,7 @@ def generate_thumbnail(
         subprocess.run(
             [
                 ffmpeg,
+                "-nostdin",
                 "-y",
                 "-ss",
                 f"{capture_sec:.2f}",
@@ -273,6 +320,7 @@ def generate_thumbnail(
                 "1",
                 str(raw_frame),
             ],
+            stdin=subprocess.DEVNULL,
             check=True,
             capture_output=True,
             creationflags=_SUBPROC_FLAGS,

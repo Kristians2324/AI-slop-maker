@@ -10,6 +10,7 @@ Runs automatically before audio/video generation (and standalone via CLI) to gua
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -72,7 +73,68 @@ def verify_and_enrich_project(project_dir: Path, strict_images: bool = False) ->
                     if "orbit" in val_s:
                         errors.append(f"Beat {b.get('id')}: space term 'ORBIT' found in '{lbl_k}' on non-space topic.")
 
-    # 2. Visual Anti-Repetition & Layout Diversity Check
+    # 2. Automatic Sub-Layout Diversification & Motion-Synced SFX Enrichment (YouTube Anti-Repetitive Guard!)
+    seed_key = str(project.get("pair_id") or project.get("slug") or project_dir.name)
+    ep_seed = int(hashlib.md5(seed_key.encode("utf-8")).hexdigest()[:6], 16)
+    chart_modes = ("vertical_columns", "donut_versus", "trend_line", "horizontal_bars")
+    gauge_modes = ("radial_dial", "horizontal_meter", "vertical_scale")
+    doc_modes = ("dark_dossier", "archival_report", "newspaper_clip")
+    photo_modes = ("cinema_bleed", "technical_frame", "museum_matte")
+    c_idx = g_idx = d_idx = p_idx = 0
+
+    for b in beats:
+        st = b.get("scene_type", "archival_photo")
+        if st == "data_chart":
+            if not b.get("chart_style"):
+                cand = chart_modes[(ep_seed + c_idx) % len(chart_modes)]
+                if cand == "donut_versus" and len(b.get("bars") or []) > 3:
+                    cand = "vertical_columns"
+                b["chart_style"] = cand
+                changed = True
+            c_idx += 1
+            if not (b.get("gag") or {}).get("sfx"):
+                vals = [float(x.get("value", 0)) for x in (b.get("bars") or []) if isinstance(x, dict) and "value" in x]
+                b["gag"] = {"sfx": "graph_drop" if (len(vals) >= 2 and vals[-1] < vals[0]) else "graph_rise"}
+                changed = True
+        elif st == "altitude_gauge":
+            if not b.get("gauge_style"):
+                b["gauge_style"] = gauge_modes[(ep_seed + g_idx) % len(gauge_modes)]
+                changed = True
+            g_idx += 1
+            if not (b.get("gag") or {}).get("sfx"):
+                is_up = float(b.get("gauge_actual", 0)) >= float(b.get("gauge_safe", 100))
+                b["gag"] = {"sfx": "graph_rise" if is_up else "graph_drop"}
+                changed = True
+        elif st == "document_highlight":
+            if not b.get("doc_style"):
+                src_l = str(b.get("doc_source", "")).lower()
+                if any(k in src_l for k in ("times", "new yorker", "press", "post", "gazette", "journal", "news", "hearing")):
+                    b["doc_style"] = "newspaper_clip"
+                else:
+                    b["doc_style"] = doc_modes[(ep_seed + d_idx) % len(doc_modes)]
+                changed = True
+            d_idx += 1
+            if not (b.get("gag") or {}).get("sfx"):
+                b["gag"] = {"sfx": "marker"}
+                changed = True
+        elif st == "archival_photo":
+            if not b.get("photo_style"):
+                b["photo_style"] = "museum_matte" if b.get("fit_mode") == "contain" else photo_modes[(ep_seed + p_idx) % len(photo_modes)]
+                changed = True
+            p_idx += 1
+            if not (b.get("gag") or {}).get("sfx"):
+                b["gag"] = {"sfx": "target_lock" if b.get("callout") else "shutter"}
+                changed = True
+        elif st == "timeline_scroll":
+            if not (b.get("gag") or {}).get("sfx"):
+                b["gag"] = {"sfx": "milestone_chime"}
+                changed = True
+        elif st == "map_route":
+            if not (b.get("gag") or {}).get("sfx"):
+                b["gag"] = {"sfx": "telemetry"}
+                changed = True
+
+    # 3. Visual Anti-Repetition & Layout Diversity Check
     scene_types = [b.get("scene_type", "archival_photo") for b in beats]
     distinct_types = sorted(set(scene_types))
     if len(beats) >= 7 and len(distinct_types) < 3:

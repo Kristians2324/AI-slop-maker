@@ -44,37 +44,38 @@ VALID_VISUAL_THEMES = {"blueprint", "aerospace", "maritime", "financial", "indus
 
 THEME_PALETTES: Dict[str, dict] = {
     "blueprint": {
-        "bg": (13, 33, 55),
-        "bg_alt": (16, 39, 64),
-        "grid_minor": (22, 52, 84),
-        "grid_major": (36, 78, 122),
-        "border_line": (72, 134, 194),
-        "accent": (245, 178, 52),
-        "accent_alt": (125, 205, 255),
-        "card_bg": (14, 36, 60, 242),
-        "card_outline": (78, 138, 196, 255),
-        "track_bg": (22, 50, 82, 255),
-        "bar_primary": (96, 188, 250),
-        "bar_warn": (245, 178, 52),
-        "bar_danger": (235, 84, 72),
-        "photo_matte": (240, 244, 248, 255),
-        "photo_border": (78, 134, 188, 255),
-        "doc_paper": (241, 244, 247, 255),
-        "doc_header": (18, 48, 78, 255),
-        "highlight": (255, 214, 66, 185),
-        "pill_radius": 4,
+        "bg": (19, 58, 106),
+        "bg_alt": (23, 66, 118),
+        "grid_minor": (38, 86, 146),
+        "grid_major": (68, 128, 196),
+        "border_line": (118, 182, 242),
+        "accent": (252, 194, 62),
+        "accent_alt": (155, 222, 255),
+        "card_bg": (14, 42, 80, 242),
+        "card_outline": (110, 174, 236, 255),
+        "track_bg": (28, 72, 126, 255),
+        "bar_primary": (118, 206, 255),
+        "bar_warn": (252, 188, 58),
+        "bar_danger": (244, 92, 78),
+        "photo_matte": (238, 245, 252, 255),
+        "photo_border": (112, 174, 232, 255),
+        "doc_paper": (240, 246, 252, 255),
+        "doc_header": (16, 48, 88, 255),
+        "highlight": (255, 214, 66, 190),
+        "pill_radius": 3,
+        "header_style": "title_block",
     },
     "aerospace": {
-        "bg": (9, 13, 22),
-        "bg_alt": (12, 16, 28),
-        "grid_minor": (18, 25, 38),
-        "grid_major": (28, 40, 62),
-        "border_line": (54, 76, 112),
+        "bg": (9, 13, 24),
+        "bg_alt": (12, 17, 30),
+        "grid_minor": (18, 26, 42),
+        "grid_major": (30, 44, 68),
+        "border_line": (60, 86, 126),
         "accent": (255, 206, 72),
         "accent_alt": (72, 196, 255),
-        "card_bg": (15, 21, 34, 238),
-        "card_outline": (52, 74, 108, 255),
-        "track_bg": (25, 35, 52, 255),
+        "card_bg": (15, 21, 36, 238),
+        "card_outline": (56, 80, 118, 255),
+        "track_bg": (25, 36, 56, 255),
         "bar_primary": (64, 196, 255),
         "bar_warn": (255, 196, 68),
         "bar_danger": (255, 82, 82),
@@ -84,90 +85,95 @@ THEME_PALETTES: Dict[str, dict] = {
         "doc_header": (24, 34, 52, 255),
         "highlight": (255, 220, 55, 185),
         "pill_radius": 14,
+        "header_style": "telemetry_pill",
     },
     "maritime": {
-        "bg": (12, 27, 34),
-        "bg_alt": (15, 33, 41),
-        "grid_minor": (21, 45, 56),
-        "grid_major": (34, 68, 84),
-        "border_line": (72, 126, 144),
-        "accent": (232, 186, 84),
-        "accent_alt": (98, 214, 208),
-        "card_bg": (15, 34, 43, 240),
-        "card_outline": (66, 118, 136, 255),
-        "track_bg": (24, 52, 64, 255),
-        "bar_primary": (88, 204, 202),
-        "bar_warn": (234, 186, 78),
-        "bar_danger": (236, 90, 78),
+        "bg": (14, 46, 58),
+        "bg_alt": (18, 54, 68),
+        "grid_minor": (28, 74, 92),
+        "grid_major": (46, 104, 126),
+        "border_line": (96, 168, 190),
+        "accent": (242, 196, 88),
+        "accent_alt": (110, 228, 220),
+        "card_bg": (13, 38, 49, 242),
+        "card_outline": (86, 154, 176, 255),
+        "track_bg": (24, 64, 80, 255),
+        "bar_primary": (96, 218, 214),
+        "bar_warn": (240, 192, 82),
+        "bar_danger": (242, 94, 82),
         "photo_matte": (242, 239, 229, 255),
-        "photo_border": (78, 112, 124, 255),
+        "photo_border": (88, 136, 152, 255),
         "doc_paper": (245, 239, 224, 255),
-        "doc_header": (20, 46, 56, 255),
+        "doc_header": (18, 50, 62, 255),
         "highlight": (246, 208, 74, 185),
         "pill_radius": 8,
+        "header_style": "editorial_rule",
     },
     "financial": {
-        "bg": (11, 20, 18),
-        "bg_alt": (14, 25, 22),
-        "grid_minor": (20, 36, 32),
-        "grid_major": (32, 58, 50),
-        "border_line": (62, 114, 96),
-        "accent": (245, 190, 66),
-        "accent_alt": (68, 214, 152),
-        "card_bg": (14, 26, 23, 240),
-        "card_outline": (56, 104, 88, 255),
-        "track_bg": (22, 42, 37, 255),
-        "bar_primary": (64, 210, 148),
-        "bar_warn": (245, 190, 66),
-        "bar_danger": (240, 78, 78),
-        "photo_matte": (240, 242, 238, 255),
-        "photo_border": (64, 98, 86, 255),
+        "bg": (12, 34, 28),
+        "bg_alt": (16, 42, 34),
+        "grid_minor": (24, 58, 48),
+        "grid_major": (40, 88, 72),
+        "border_line": (82, 156, 128),
+        "accent": (248, 196, 68),
+        "accent_alt": (78, 228, 162),
+        "card_bg": (12, 30, 25, 242),
+        "card_outline": (74, 142, 118, 255),
+        "track_bg": (22, 54, 45, 255),
+        "bar_primary": (72, 222, 158),
+        "bar_warn": (248, 194, 66),
+        "bar_danger": (244, 82, 82),
+        "photo_matte": (240, 243, 238, 255),
+        "photo_border": (74, 124, 106, 255),
         "doc_paper": (244, 244, 238, 255),
-        "doc_header": (18, 38, 32, 255),
+        "doc_header": (16, 42, 35, 255),
         "highlight": (250, 216, 64, 185),
-        "pill_radius": 6,
+        "pill_radius": 5,
+        "header_style": "title_block",
     },
     "industrial": {
-        "bg": (20, 22, 26),
-        "bg_alt": (24, 27, 32),
-        "grid_minor": (32, 36, 42),
-        "grid_major": (48, 54, 64),
-        "border_line": (102, 112, 126),
-        "accent": (248, 174, 44),
-        "accent_alt": (165, 195, 225),
-        "card_bg": (24, 28, 34, 242),
-        "card_outline": (96, 108, 124, 255),
-        "track_bg": (38, 43, 52, 255),
-        "bar_primary": (122, 184, 232),
-        "bar_warn": (248, 174, 44),
-        "bar_danger": (235, 76, 66),
+        "bg": (31, 35, 42),
+        "bg_alt": (36, 41, 49),
+        "grid_minor": (46, 52, 62),
+        "grid_major": (66, 74, 88),
+        "border_line": (132, 144, 162),
+        "accent": (252, 180, 44),
+        "accent_alt": (175, 206, 238),
+        "card_bg": (24, 28, 35, 244),
+        "card_outline": (116, 128, 146, 255),
+        "track_bg": (46, 52, 64, 255),
+        "bar_primary": (132, 194, 242),
+        "bar_warn": (252, 180, 44),
+        "bar_danger": (240, 82, 70),
         "photo_matte": (238, 238, 234, 255),
-        "photo_border": (98, 106, 118, 255),
+        "photo_border": (118, 126, 140, 255),
         "doc_paper": (242, 240, 232, 255),
         "doc_header": (34, 38, 46, 255),
         "highlight": (255, 206, 54, 185),
-        "pill_radius": 4,
+        "pill_radius": 3,
+        "header_style": "title_block",
     },
     "archival": {
-        "bg": (23, 19, 16),
-        "bg_alt": (28, 23, 19),
-        "grid_minor": (36, 30, 25),
-        "grid_major": (54, 45, 37),
-        "border_line": (124, 102, 76),
-        "accent": (226, 178, 92),
-        "accent_alt": (212, 196, 168),
-        "card_bg": (29, 24, 20, 240),
-        "card_outline": (116, 94, 70, 255),
-        "track_bg": (46, 38, 31, 255),
-        "bar_primary": (208, 168, 96),
-        "bar_warn": (232, 188, 84),
-        "bar_danger": (218, 86, 72),
-        "photo_matte": (244, 238, 224, 255),
-        "photo_border": (118, 98, 74, 255),
-        "doc_paper": (246, 238, 218, 255),
-        "doc_header": (44, 34, 26, 255),
-        "highlight": (246, 208, 78, 180),
-        "pill_radius": 8,
+        "bg": (44, 34, 26),
+        "bg_alt": (50, 39, 30),
+        "grid_minor": (60, 47, 36),
+        "grid_major": (82, 65, 50),
+        "border_line": (168, 138, 102),
+        "accent": (240, 192, 102),
+        "accent_alt": (226, 210, 182),
+        "card_bg": (34, 26, 20, 242),
+        "card_outline": (152, 124, 92, 255),
+        "track_bg": (62, 49, 38, 255),
+        "bar_primary": (224, 182, 106),
+        "bar_warn": (242, 196, 88),
+        "bar_danger": (228, 92, 76),
+        "photo_matte": (246, 238, 220, 255),
+        "photo_border": (148, 122, 92, 255),
+        "doc_paper": (246, 237, 216, 255),
+        "doc_header": (52, 40, 30, 255),
+        "highlight": (246, 208, 78, 185),
+        "pill_radius": 6,
+        "header_style": "editorial_rule",
     },
 }
 
@@ -382,13 +388,49 @@ def _draw_top_header(canvas: Image.Image, series_tag: str, badge: str, t: float,
     w, _ = canvas.size
     d = ImageDraw.Draw(canvas, "RGBA")
     alpha = int(255 * min(1.0, t / 0.25))
-    theme = cfg["theme_name"]
+    hstyle = cfg.get("header_style", "telemetry_pill")
     max_hdr_w = w - 110
 
-    y_series = 36 if is_wide else 74
-    y_badge = 68 if is_wide else 114
-    h_badge = 48 if is_wide else 60
+    y_series = 34 if is_wide else 72
+    y_badge = 66 if is_wide else 112
+    h_badge = 48 if is_wide else 58
 
+    if hstyle == "title_block":
+        # Architectural / Engineering technical title strip (left-aligned drafting tag + crisp horizontal bar)
+        pad_x = 56 if is_wide else 52
+        d.line([(pad_x, y_badge + h_badge + 4), (w - pad_x, y_badge + h_badge + 4)], fill=(*cfg["border_line"], int(alpha * 0.75)), width=2)
+        d.rectangle([pad_x, y_badge + 4, pad_x + 8, y_badge + h_badge - 4], fill=(*cfg["accent"], alpha))
+        if series_tag:
+            st_up = series_tag.upper()
+            f_series = _fit_single_line_font(d, st_up, 20 if is_wide else 22, 15, max_hdr_w, bold=True, mono=True)
+            d.text((pad_x, y_series), st_up, font=f_series, fill=(*cfg["accent_alt"], alpha))
+        if badge:
+            b_up = badge.upper()
+            f_badge = _fit_single_line_font(d, b_up, 30 if is_wide else 34, 20, max_hdr_w - 40, bold=True)
+            d.text((pad_x + 20, y_badge + (7 if is_wide else 9)), b_up, font=f_badge, fill=(248, 252, 255, alpha))
+        return
+
+    if hstyle == "editorial_rule":
+        # Classic documentary / museum editorial masthead with flanked brass rules (no rounded sci-fi pill!)
+        if series_tag:
+            st_up = series_tag.upper()
+            f_series = _fit_single_line_font(d, st_up, 21 if is_wide else 23, 15, max_hdr_w, bold=True, mono=True)
+            sw = int(d.textlength(st_up, font=f_series))
+            d.text(((w - sw) // 2, y_series), st_up, font=f_series, fill=(*cfg["accent"], alpha))
+        if badge:
+            b_up = badge.upper()
+            f_badge = _fit_single_line_font(d, b_up, 30 if is_wide else 34, 20, max_hdr_w - 140, bold=True)
+            bw = int(d.textlength(b_up, font=f_badge))
+            tx0 = (w - bw) // 2
+            mid_y = y_badge + h_badge // 2
+            rule_l = max(52, tx0 - 110)
+            rule_r = min(w - 52, tx0 + bw + 110)
+            d.line([(rule_l, mid_y), (tx0 - 18, mid_y)], fill=(*cfg["accent"], alpha), width=3)
+            d.line([(tx0 + bw + 18, mid_y), (rule_r, mid_y)], fill=(*cfg["accent"], alpha), width=3)
+            d.text((tx0, y_badge + (7 if is_wide else 9)), b_up, font=f_badge, fill=(248, 244, 235, alpha))
+        return
+
+    # "telemetry_pill" (Aerospace / clean centered capsule)
     if series_tag:
         st_up = series_tag.upper()
         f_series = _fit_single_line_font(d, st_up, 22 if is_wide else 24, 16, max_hdr_w, bold=True, mono=True)
@@ -409,15 +451,22 @@ def _draw_top_header(canvas: Image.Image, series_tag: str, badge: str, t: float,
             outline=(*cfg["border_line"], alpha),
             width=2,
         )
-        if theme == "blueprint":
-            # Architectural title-block corner ticks
-            d.line([(px0, y_badge + 10), (px0 + 10, y_badge)], fill=(*cfg["accent"], alpha), width=2)
-            d.line([(px1 - 10, y_badge + h_badge), (px1, y_badge + h_badge - 10)], fill=(*cfg["accent"], alpha), width=2)
         d.text(((w - bw) // 2, y_badge + (8 if is_wide else 10)), b_up, font=f_badge, fill=(242, 247, 255, alpha))
 
 
+def _resolve_photo_style(beat: dict, cfg: dict) -> str:
+    explicit = str(beat.get("photo_style", "")).strip().lower()
+    if explicit in {"cinema_bleed", "technical_frame", "museum_matte"}:
+        return explicit
+    if beat.get("fit_mode") == "contain":
+        return "museum_matte"
+    bid = int(beat.get("id", 0))
+    pick = (bid + cfg["variant"]) % 3
+    return ("cinema_bleed", "technical_frame", "museum_matte")[pick]
+
+
 # ---------------------------------------------------------------------------
-# SCENE TYPE 1: ARCHIVAL PHOTOGRAPH + ANIMATED EVIDENCE CALLOUT
+# SCENE TYPE 1: ARCHIVAL PHOTOGRAPH (3 DISTINCT FRAMING MODES + CALLOUTS)
 # ---------------------------------------------------------------------------
 
 def _render_archival_photo_frame(
@@ -431,23 +480,17 @@ def _render_archival_photo_frame(
     cfg: dict,
 ) -> Image.Image:
     is_wide = w > h
-    frame = get_themed_base(w, h, cfg["theme_name"], cfg["variant"]).copy()
-    _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
+    pstyle = _resolve_photo_style(beat, cfg)
 
-    card_w, card_h = (1280, 742) if is_wide else (920, 1020)
-    card_x = (w - card_w) // 2
-    card_y = 132 if is_wide else 235
-
-    inner_w, inner_h = card_w - 36, card_h - (88 if is_wide else 110)
-
-    if beat.get("fit_mode") == "contain":
-        zoom = 0.96 + 0.06 * p
-        fit_s = min(inner_w / photo.width, inner_h / photo.height) * zoom
-        rw, rh = max(1, int(photo.width * fit_s)), max(1, int(photo.height * fit_s))
-        resized = photo.resize((rw, rh), Image.Resampling.BICUBIC)
-        cropped = Image.new("RGB", (inner_w, inner_h), cfg["photo_matte"][:3])
-        cropped.paste(resized, ((inner_w - rw) // 2, (inner_h - rh) // 2))
-    else:
+    def _crop_ken_burns(target_w: int, target_h: int) -> Image.Image:
+        if beat.get("fit_mode") == "contain":
+            zoom = 0.96 + 0.06 * p
+            fit_s = min(target_w / photo.width, target_h / photo.height) * zoom
+            rw, rh = max(1, int(photo.width * fit_s)), max(1, int(photo.height * fit_s))
+            resized = photo.resize((rw, rh), Image.Resampling.BICUBIC)
+            canvas_p = Image.new("RGB", (target_w, target_h), cfg["photo_matte"][:3])
+            canvas_p.paste(resized, ((target_w - rw) // 2, (target_h - rh) // 2))
+            return canvas_p
         cam_mode = beat.get("camera", "push")
         if cam_mode == "push":
             zoom, pan_x = 1.02 + 0.14 * p, 0.0
@@ -457,43 +500,105 @@ def _render_archival_photo_frame(
             zoom, pan_x = 1.12, -0.5 + p
         else:
             zoom, pan_x = 1.12, 0.5 - p
-
-        scale_cover = max((inner_w * 1.22) / photo.width, (inner_h * 1.22) / photo.height)
+        scale_cover = max((target_w * 1.22) / photo.width, (target_h * 1.22) / photo.height)
         target_sz = (int(photo.width * scale_cover), int(photo.height * scale_cover))
         ck = ("cover", id(photo), target_sz)
         big_p = _SCALED_CACHE.get(ck)
         if big_p is None:
             big_p = photo.resize(target_sz, Image.Resampling.BICUBIC)
             _SCALED_CACHE[ck] = big_p
-        crop_w, crop_h = inner_w / zoom, inner_h / zoom
+        crop_w, crop_h = target_w / zoom, target_h / zoom
         cx = big_p.width / 2 + pan_x * (big_p.width - crop_w) * 0.35
         cy = big_p.height / 2
-        cropped = big_p.crop((cx - crop_w / 2, cy - crop_h / 2, cx + crop_w / 2, cy + crop_h / 2)).resize(
-            (inner_w, inner_h), Image.Resampling.BILINEAR
+        return big_p.crop((cx - crop_w / 2, cy - crop_h / 2, cx + crop_w / 2, cy + crop_h / 2)).resize(
+            (target_w, target_h), Image.Resampling.BILINEAR
         )
 
-    d = ImageDraw.Draw(frame, "RGBA")
-    rad = cfg["pill_radius"] + 4
-    d.rounded_rectangle([card_x + 12, card_y + 16, card_x + card_w + 12, card_y + card_h + 16], radius=rad, fill=(0, 0, 0, 145))
-    d.rounded_rectangle([card_x, card_y, card_x + card_w, card_y + card_h], radius=rad, fill=cfg["photo_matte"], outline=cfg["photo_border"], width=3)
-    frame.paste(cropped, (card_x + 18, card_y + 18))
-
     caption_str = beat.get("photo_caption", "ARCHIVAL RECORD // PUBLIC DOMAIN").upper()
-    f_cap = _fit_single_line_font(d, caption_str, 23 if is_wide else 25, 16, card_w - 52, bold=True, mono=True)
-    d.text((card_x + 26, card_y + inner_h + (28 if is_wide else 38)), caption_str, font=f_cap, fill=(32, 40, 52, 255))
+
+    if pstyle == "cinema_bleed":
+        # Full-bleed edge-to-edge documentary shot (zero Polaroid border!) + shaded top/bottom gradient & lower-third caption bar
+        frame = _crop_ken_burns(w, h)
+        ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov, "RGBA")
+        top_band = 170 if is_wide else 245
+        for y in range(top_band):
+            a = int(175 * (1.0 - y / top_band))
+            od.line([(0, y), (w, y)], fill=(*cfg["bg_active"], a))
+        bot_start = int(h * (0.68 if is_wide else 0.62))
+        for y in range(bot_start, h):
+            a = int(205 * ((y - bot_start) / max(1, h - bot_start)))
+            od.line([(0, y), (w, y)], fill=(6, 10, 18, a))
+        frame = Image.alpha_composite(frame.convert("RGBA"), ov).convert("RGB")
+        _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
+        d = ImageDraw.Draw(frame, "RGBA")
+
+        lt_x = 64 if is_wide else 54
+        lt_y = 815 if is_wide else 1175
+        f_cap = _fit_single_line_font(d, caption_str, 23 if is_wide else 24, 15, w - 2 * lt_x - 36, bold=True, mono=True)
+        cw_txt = int(d.textlength(caption_str, font=f_cap))
+        d.rounded_rectangle(
+            [lt_x, lt_y, lt_x + cw_txt + 36, lt_y + 46],
+            radius=cfg["pill_radius"],
+            fill=(*cfg["card_bg"][:3], 228),
+            outline=(*cfg["accent"], 220),
+            width=2,
+        )
+        d.rectangle([lt_x, lt_y, lt_x + 7, lt_y + 46], fill=(*cfg["accent"], 255))
+        d.text((lt_x + 18, lt_y + 10), caption_str, font=f_cap, fill=(242, 246, 252, 255))
+        img_origin_x, img_origin_y, inner_w, inner_h = 0, 0, w, h
+
+    elif pstyle == "technical_frame":
+        # Sleek dark/blueprint technical bevel frame (no white Polaroid!) + corner crosshairs & themed metadata strip
+        frame = get_themed_base(w, h, cfg["theme_name"], cfg["variant"]).copy()
+        _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
+        card_w, card_h = (1420, 725) if is_wide else (940, 1000)
+        card_x = (w - card_w) // 2
+        card_y = 136 if is_wide else 235
+        inner_w, inner_h = card_w - 12, card_h - 58
+        cropped = _crop_ken_burns(inner_w, inner_h)
+        d = ImageDraw.Draw(frame, "RGBA")
+        d.rectangle([card_x + 10, card_y + 12, card_x + card_w + 10, card_y + card_h + 12], fill=(0, 0, 0, 130))
+        d.rectangle([card_x, card_y, card_x + card_w, card_y + card_h], fill=cfg["card_bg"], outline=(*cfg["border_line"], 255), width=3)
+        frame.paste(cropped, (card_x + 6, card_y + 6))
+        # Corner registration L-ticks
+        cl = 22
+        for rx, sx in ((card_x - 4, 1), (card_x + card_w + 4, -1)):
+            for ry, sy in ((card_y - 4, 1), (card_y + card_h + 4, -1)):
+                d.line([(rx, ry), (rx + sx * cl, ry)], fill=(*cfg["accent"], 240), width=3)
+                d.line([(rx, ry), (rx, ry + sy * cl)], fill=(*cfg["accent"], 240), width=3)
+        f_cap = _fit_single_line_font(d, caption_str, 22 if is_wide else 24, 15, card_w - 44, bold=True, mono=True)
+        d.text((card_x + 20, card_y + inner_h + 15), caption_str, font=f_cap, fill=(*cfg["accent_alt"], 255))
+        img_origin_x, img_origin_y = card_x + 6, card_y + 6
+
+    else:
+        # "museum_matte" — classic warm archival print frame
+        frame = get_themed_base(w, h, cfg["theme_name"], cfg["variant"]).copy()
+        _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
+        card_w, card_h = (1280, 738) if is_wide else (920, 1015)
+        card_x = (w - card_w) // 2
+        card_y = 134 if is_wide else 235
+        inner_w, inner_h = card_w - 36, card_h - (86 if is_wide else 108)
+        cropped = _crop_ken_burns(inner_w, inner_h)
+        d = ImageDraw.Draw(frame, "RGBA")
+        rad = cfg["pill_radius"] + 4
+        d.rounded_rectangle([card_x + 12, card_y + 16, card_x + card_w + 12, card_y + card_h + 16], radius=rad, fill=(0, 0, 0, 145))
+        d.rounded_rectangle([card_x, card_y, card_x + card_w, card_y + card_h], radius=rad, fill=cfg["photo_matte"], outline=cfg["photo_border"], width=3)
+        frame.paste(cropped, (card_x + 18, card_y + 18))
+        f_cap = _fit_single_line_font(d, caption_str, 23 if is_wide else 25, 16, card_w - 52, bold=True, mono=True)
+        d.text((card_x + 26, card_y + inner_h + (27 if is_wide else 36)), caption_str, font=f_cap, fill=(32, 40, 52, 255))
+        img_origin_x, img_origin_y = card_x + 18, card_y + 18
 
     callout = beat.get("callout")
     if callout and t >= 0.45:
         prog = ease_out_cubic((t - 0.45) / 0.55)
-        rx = card_x + 18 + int(float(callout.get("x", 0.5)) * inner_w)
-        ry = card_y + 18 + int(float(callout.get("y", 0.5)) * inner_h)
+        rx = img_origin_x + int(float(callout.get("x", 0.5)) * inner_w)
+        ry = img_origin_y + int(float(callout.get("y", 0.5)) * inner_h)
         raw_r = float(callout.get("r", 90 if is_wide else 95))
-        # Support both normalized fractional radius (e.g. 0.20) and pixel radius (e.g. 90)
         c_rad = int(raw_r * min(inner_w, inner_h)) if raw_r <= 1.0 else int(raw_r)
         c_rad = max(46, min(190, c_rad))
 
-        if cfg["theme_name"] == "blueprint":
-            # Architectural blueprint target bracket box + crosshair ticks instead of sci-fi radar ring
+        if cfg["theme_name"] in ("blueprint", "industrial", "financial"):
             half = int(c_rad * (0.7 + 0.3 * prog))
             ca = int(245 * prog)
             c_col = (*cfg["bar_danger"], ca)
@@ -513,10 +618,10 @@ def _render_archival_photo_frame(
         lbl = str(callout.get("label", "")).upper()
         if lbl and prog > 0.35:
             la = int(255 * min(1.0, (prog - 0.35) / 0.4))
-            f_lbl = _fit_single_line_font(d, lbl, 26 if is_wide else 28, 18, inner_w - 60, bold=True, mono=True)
+            f_lbl = _fit_single_line_font(d, lbl, 26 if is_wide else 28, 18, inner_w - 80, bold=True, mono=True)
             lw = int(d.textlength(lbl, font=f_lbl))
-            lx = max(card_x + 34, min(card_x + card_w - lw - 50, rx - lw // 2))
-            ly = ry + c_rad + 16 if ry + c_rad + 74 < card_y + inner_h else ry - c_rad - 62
+            lx = max(img_origin_x + 34, min(img_origin_x + inner_w - lw - 50, rx - lw // 2))
+            ly = ry + c_rad + 16 if ry + c_rad + 74 < min(img_origin_y + inner_h, 800 if is_wide else 1150) else ry - c_rad - 62
             d.rounded_rectangle(
                 [lx - 16, ly - 8, lx + lw + 16, ly + 38],
                 radius=cfg["pill_radius"],
@@ -530,8 +635,19 @@ def _render_archival_photo_frame(
 
 
 # ---------------------------------------------------------------------------
-# SCENE TYPE 2: OFFICIAL DOCUMENT / BLUEPRINT SPEC / NEWSPAPER WIPE
+# SCENE TYPE 2: DOCUMENT / NEWSPAPER CLIPPING / DARK TECHNICAL DOSSIER
 # ---------------------------------------------------------------------------
+
+def _resolve_doc_style(beat: dict, cfg: dict) -> str:
+    explicit = str(beat.get("doc_style", "")).strip().lower()
+    if explicit in {"newspaper_clip", "dark_dossier", "archival_report"}:
+        return explicit
+    src_l = str(beat.get("doc_source", "")).lower()
+    if any(k in src_l for k in ("times", "new yorker", "press", "post", "gazette", "journal", "news", "hearing")):
+        return "newspaper_clip"
+    bid = int(beat.get("id", 0))
+    return ("dark_dossier", "archival_report", "newspaper_clip")[(bid + cfg["variant"]) % 3]
+
 
 def _render_document_highlight_frame(
     t: float,
@@ -545,41 +661,82 @@ def _render_document_highlight_frame(
 ) -> Image.Image:
     is_wide = w > h
     base = get_themed_base(w, h, cfg["theme_name"], cfg["variant"])
-    frame = _blend_subtle_photo_backdrop(base, backdrop, opacity=0.11)
+    frame = _blend_subtle_photo_backdrop(base, backdrop, opacity=0.12)
     _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
 
-    doc_w, doc_h = (1340, 706) if is_wide else (904, 960)
-    doc = Image.new("RGBA", (doc_w, doc_h), cfg["doc_paper"])
-    dd = ImageDraw.Draw(doc, "RGBA")
+    dstyle = _resolve_doc_style(beat, cfg)
+    doc_w, doc_h = (1340, 702) if is_wide else (904, 955)
 
-    hdr_h = 78 if is_wide else 94
-    dd.rectangle([0, 0, doc_w, hdr_h], fill=cfg["doc_header"])
-    src_txt = beat.get("doc_source", "PRIMARY SOURCE ARCHIVE").upper()
-    f_hdr = _fit_single_line_font(dd, src_txt, 25 if is_wide else 27, 17, doc_w - 68, bold=True, mono=True)
-    dd.text((34, 25 if is_wide else 32), src_txt, font=f_hdr, fill=(*cfg["accent"], 255))
+    if dstyle == "dark_dossier":
+        # High-contrast dark/themed engineering specification card (eliminates repetitive white rectangles!)
+        doc = Image.new("RGBA", (doc_w, doc_h), (*cfg["card_bg"][:3], 248))
+        dd = ImageDraw.Draw(doc, "RGBA")
+        dd.rectangle([0, 0, doc_w - 1, doc_h - 1], outline=(*cfg["border_line"], 240), width=3)
+        dd.rectangle([0, 0, 12, doc_h], fill=(*cfg["accent"], 255))
+        src_txt = beat.get("doc_source", "TECHNICAL MEMORANDUM").upper()
+        f_hdr = _fit_single_line_font(dd, src_txt, 24 if is_wide else 26, 16, doc_w - 84, bold=True, mono=True)
+        dd.text((44, 28), src_txt, font=f_hdr, fill=(*cfg["accent"], 255))
+        dd.line([(44, 68), (doc_w - 44, 68)], fill=(*cfg["border_line"], 120), width=2)
+        title_col = (244, 248, 255, 255)
+        ctx_col = (176, 198, 222, 255)
+        quote_col = (255, 255, 255, 255)
+        hi_col = (*cfg["bar_primary"], 88)
+        foot_col = (*cfg["accent_alt"], 220)
+        cy = 92
+        tilt_deg = 0.0
+    elif dstyle == "newspaper_clip":
+        # Warm vintage newsprint clipping with classic double editorial masthead rule
+        doc = Image.new("RGBA", (doc_w, doc_h), (242, 233, 210, 255))
+        dd = ImageDraw.Draw(doc, "RGBA")
+        dd.rectangle([12, 12, doc_w - 12, doc_h - 12], outline=(98, 86, 68, 180), width=2)
+        src_txt = beat.get("doc_source", "PRESS ARCHIVE RECORD").upper()
+        f_hdr = _fit_single_line_font(dd, src_txt, 25 if is_wide else 27, 17, doc_w - 92, bold=True, mono=True)
+        sw = int(dd.textlength(src_txt, font=f_hdr))
+        dd.text(((doc_w - sw) // 2, 28), src_txt, font=f_hdr, fill=(44, 34, 24, 255))
+        dd.line([(42, 68), (doc_w - 42, 68)], fill=(44, 34, 24, 240), width=4)
+        dd.line([(42, 75), (doc_w - 42, 75)], fill=(44, 34, 24, 200), width=1)
+        title_col = (24, 20, 16, 255)
+        ctx_col = (88, 78, 66, 255)
+        quote_col = (16, 14, 12, 255)
+        hi_col = (248, 198, 62, 175)
+        foot_col = (94, 82, 68, 255)
+        cy = 96
+        tilt_deg = -0.9 + 0.5 * p
+    else:
+        # "archival_report" — official primary-source dossier sheet
+        doc = Image.new("RGBA", (doc_w, doc_h), cfg["doc_paper"])
+        dd = ImageDraw.Draw(doc, "RGBA")
+        hdr_h = 76 if is_wide else 90
+        dd.rectangle([0, 0, doc_w, hdr_h], fill=cfg["doc_header"])
+        src_txt = beat.get("doc_source", "PRIMARY SOURCE ARCHIVE").upper()
+        f_hdr = _fit_single_line_font(dd, src_txt, 25 if is_wide else 27, 17, doc_w - 68, bold=True, mono=True)
+        dd.text((38, 24 if is_wide else 30), src_txt, font=f_hdr, fill=(*cfg["accent"], 255))
+        title_col = (18, 24, 34, 255)
+        ctx_col = (102, 108, 116, 255)
+        quote_col = (14, 18, 26, 255)
+        hi_col = cfg["highlight"]
+        foot_col = (92, 98, 108, 255)
+        cy = hdr_h + 26
+        tilt_deg = 0.7 - 0.4 * p
 
-    if cfg["theme_name"] == "blueprint":
-        dd.rectangle([10, hdr_h + 10, doc_w - 10, doc_h - 10], outline=(165, 190, 214, 255), width=2)
+    f_title = _font(36 if is_wide else 39, bold=True)
+    for tl in _wrap_text(dd, beat.get("doc_title", "PRIMARY SOURCE RECORD"), f_title, doc_w - 92)[:2]:
+        dd.text((46, cy), tl, font=f_title, fill=title_col)
+        cy += 45
 
-    f_title = _font(37 if is_wide else 40, bold=True)
-    cy = hdr_h + 28
-    for tl in _wrap_text(dd, beat.get("doc_title", "PRIMARY SOURCE RECORD"), f_title, doc_w - 84):
-        dd.text((42, cy), tl, font=f_title, fill=(18, 24, 34, 255))
-        cy += 46
+    dd.line([(46, cy + 8), (doc_w - 46, cy + 8)], fill=(155, 158, 164, 140), width=2)
+    cy += 28
 
-    dd.line([(42, cy + 10), (doc_w - 42, cy + 10)], fill=(175, 178, 182, 255), width=3)
-    cy += 32
-
-    f_ctx = _font(26 if is_wide else 29, bold=False)
+    f_ctx = _font(25 if is_wide else 28, bold=False)
     pre_text = beat.get("doc_context_before", "Excerpt from verified historical record:")
-    for cl in _wrap_text(dd, pre_text, f_ctx, doc_w - 92):
-        dd.text((44, cy), cl, font=f_ctx, fill=(102, 108, 116, 255))
-        cy += 35
+    for cl in _wrap_text(dd, pre_text, f_ctx, doc_w - 96)[:2]:
+        dd.text((46, cy), cl, font=f_ctx, fill=ctx_col)
+        cy += 34
     cy += 18
 
     quote = beat.get("doc_quote", "")
-    f_quote = _font(35 if is_wide else 38, bold=True)
-    q_lines = _wrap_text(dd, f'"{quote}"', f_quote, doc_w - 96)
+    f_quote = _font(34 if is_wide else 37, bold=True)
+    q_lines = _wrap_text(dd, f'"{quote}"', f_quote, doc_w - 100)[:5]
     wipe_prog = ease_in_out_cubic((t - 0.35) / 1.15)
     total_chars = max(1, sum(len(x) for x in q_lines))
     chars_budget = wipe_prog * total_chars
@@ -589,40 +746,61 @@ def _render_document_highlight_frame(
         line_w = dd.textlength(ql, font=f_quote)
         line_frac = max(0.0, min(1.0, (chars_budget - consumed) / max(1, len(ql))))
         if line_frac > 0:
-            dd.rounded_rectangle([38, cy - 4, 48 + int(line_w * line_frac), cy + 43], radius=6, fill=cfg["highlight"])
-        dd.text((44, cy), ql, font=f_quote, fill=(14, 18, 26, 255))
+            dd.rounded_rectangle([40, cy - 4, 50 + int(line_w * line_frac), cy + 42], radius=5, fill=hi_col)
+        dd.text((46, cy), ql, font=f_quote, fill=quote_col)
         consumed += len(ql)
-        cy += 50
+        cy += 49
 
     foot_txt = beat.get("doc_footer", "VERIFIED HISTORICAL RECORD").upper()
-    f_foot = _fit_single_line_font(dd, foot_txt, 22 if is_wide else 24, 16, doc_w - 88, bold=True, mono=True)
-    dd.text((44, doc_h - 52), foot_txt, font=f_foot, fill=(92, 98, 108, 255))
+    f_foot = _fit_single_line_font(dd, foot_txt, 21 if is_wide else 23, 15, doc_w - 92, bold=True, mono=True)
+    dd.text((46, doc_h - 48), foot_txt, font=f_foot, fill=foot_col)
 
-    zoom = 0.96 + 0.05 * p
+    zoom = 0.96 + 0.045 * p
     scaled = doc.resize((int(doc_w * zoom), int(doc_h * zoom)), Image.Resampling.BILINEAR)
-    tilt_deg = (0.5 - 0.3 * p) if cfg["theme_name"] == "blueprint" else (1.0 - 0.55 * p)
-    tilted = scaled.rotate(tilt_deg, resample=Image.Resampling.BILINEAR, expand=True)
+    tilted = scaled.rotate(tilt_deg, resample=Image.Resampling.BILINEAR, expand=True) if abs(tilt_deg) > 0.05 else scaled
     px = (w - tilted.width) // 2
-    py = (140 if is_wide else 250) + (doc_h - tilted.height) // 2
+    py = (142 if is_wide else 250) + (doc_h - tilted.height) // 2
     frame.paste(tilted, (px, py), tilted)
     return frame
 
 
 # ---------------------------------------------------------------------------
-# SCENE TYPE 3: THEMED ANIMATED DATA COMPARISON CHART (OVERFLOW-PROOF)
+# SCENE TYPE 3: MULTI-GEOMETRY ANIMATED DATA CHARTS (4 DISTINCT VISUAL MODES!)
+#   • `vertical_columns` — Rising vertical columns + Y-axis gridlines & top caps
+#   • `trend_line`       — Plotted slope / trajectory curve + shaded area & pulsing nodes
+#   • `donut_versus`     — Side-by-side radial ring / big-stat comparison cards
+#   • `horizontal_bars`  — Clean horizontal metric bars
 # ---------------------------------------------------------------------------
 
 def _map_bar_color_to_theme(raw_col: list | tuple | None, idx: int, total: int, cfg: dict) -> Tuple[int, int, int]:
-    """Harmonize legacy neon cyan/coral bar colors with the episode's active documentary visual theme."""
     if not raw_col:
         return cfg["bar_primary"] if idx == 0 else cfg["bar_danger"]
     r, g, b = int(raw_col[0]), int(raw_col[1]), int(raw_col[2])
-    # Map generic red/coral danger -> theme's danger red; amber -> theme's warn; cyan/blue -> theme's primary
     if r > 215 and g < 120:
         return cfg["bar_danger"]
     if r > 215 and g >= 150:
         return cfg["bar_warn"]
     return cfg["bar_primary"]
+
+
+def _format_chart_val(val: float, target_val: float, unit_suffix: str) -> str:
+    if target_val < 20 and (target_val % 1 != 0):
+        return f"{val:.2f} {unit_suffix}".strip()
+    return f"{int(round(val)):,} {unit_suffix}".strip()
+
+
+def _resolve_chart_style(beat: dict, cfg: dict) -> str:
+    explicit = str(beat.get("chart_style", "")).strip().lower()
+    if explicit in {"vertical_columns", "trend_line", "donut_versus", "horizontal_bars"}:
+        return explicit
+    bars = beat.get("bars") or []
+    bid = int(beat.get("id", 0))
+    # Rotate deterministically across all 4 chart geometries so charts inside an episode never look identical!
+    modes = ("vertical_columns", "donut_versus", "trend_line", "horizontal_bars")
+    chosen = modes[(bid + cfg["variant"]) % len(modes)]
+    if chosen == "donut_versus" and len(bars) > 3:
+        return "vertical_columns"
+    return chosen
 
 
 def _render_data_chart_frame(
@@ -641,88 +819,258 @@ def _render_data_chart_frame(
     _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
     d = ImageDraw.Draw(frame, "RGBA")
 
-    f_ct = _font(38 if is_wide else 42, bold=True)
-    f_cs = _font(25 if is_wide else 28, bold=False)
-    cy = 132 if is_wide else 230
+    f_ct = _font(36 if is_wide else 40, bold=True)
+    f_cs = _font(24 if is_wide else 27, bold=False)
+    cy = 132 if is_wide else 228
     max_title_w = w - (240 if is_wide else 120)
 
     for line in _wrap_text(d, beat.get("chart_title", "QUANTITATIVE COMPARISON"), f_ct, max_title_w)[:2]:
         lw = int(d.textlength(line, font=f_ct))
-        d.text(((w - lw) // 2, cy), line, font=f_ct, fill=(245, 248, 255, 255))
-        cy += 45 if is_wide else 50
+        d.text(((w - lw) // 2, cy), line, font=f_ct, fill=(246, 249, 255, 255))
+        cy += 43 if is_wide else 48
 
     chart_sub = beat.get("chart_subtitle", "")
     if chart_sub:
         for sline in _wrap_text(d, chart_sub, f_cs, max_title_w)[:2]:
             sw = int(d.textlength(sline, font=f_cs))
-            d.text(((w - sw) // 2, cy + 2), sline, font=f_cs, fill=(176, 198, 224, 255))
-            cy += 34 if is_wide else 38
-        cy += 10
+            d.text(((w - sw) // 2, cy + 2), sline, font=f_cs, fill=(184, 206, 232, 255))
+            cy += 32 if is_wide else 36
+        cy += 8
 
-    bars = beat.get("bars", [])
+    bars = beat.get("bars") or []
     max_val = max((float(b["value"]) for b in bars), default=1.0)
-    unit_suffix = beat.get("unit", "")
+    if max_val <= 0:
+        max_val = 1.0
+    unit_suffix = str(beat.get("unit", "")).strip()
+    cstyle = _resolve_chart_style(beat, cfg)
 
-    margin_x = 185 if is_wide else 68
-    box_top = cy + (10 if is_wide else 18)
-    box_h = min(545, h - box_top - 155) if is_wide else min(770, h - box_top - 470)
+    margin_x = 175 if is_wide else 64
+    box_top = cy + (10 if is_wide else 16)
+    box_h = min(545, h - box_top - 165) if is_wide else min(775, h - box_top - 470)
     box_w = w - 2 * margin_x
     rad = cfg["pill_radius"] + 4
-
-    d.rounded_rectangle([margin_x, box_top, w - margin_x, box_top + box_h], radius=rad, fill=cfg["card_bg"], outline=cfg["card_outline"], width=3)
-
-    # Subtle vertical scale ticks inside the chart card for authentic technical/documentary feel
-    for frac in (0.25, 0.5, 0.75):
-        gx = margin_x + 48 + int((box_w - (330 if is_wide else 96)) * frac)
-        d.line([(gx, box_top + 22), (gx, box_top + box_h - 110)], fill=(*cfg["border_line"], 38), width=1)
-
-    n_bars = max(1, len(bars))
-    f_lbl = _font(27 if is_wide else (30 if n_bars <= 2 else 27), bold=True)
-    f_val = _font(36 if is_wide else (40 if n_bars <= 2 else 34), bold=True, mono=True)
-    bar_max_w = box_w - (330 if is_wide else 96)
-    avail_rows_h = box_h - (120 if is_wide else 145)
-    row_step = int(avail_rows_h / max(2, n_bars))
-
-    for idx, b in enumerate(bars):
-        delay = 0.18 + idx * 0.28
-        grow = ease_out_cubic((t - delay) / 0.82)
-        val = float(b["value"])
-        shown_val = val * grow
-        by = box_top + (28 if is_wide else 36) + idx * row_step
-
-        lx = margin_x + 48
-        lbl_txt = str(b.get("label", "")).upper()
-        f_lbl_fit = _fit_single_line_font(d, lbl_txt, f_lbl.size, 20, box_w - 96, bold=True)
-        d.text((lx, by), lbl_txt, font=f_lbl_fit, fill=(230, 238, 248, 255))
-        color = _map_bar_color_to_theme(b.get("color"), idx, n_bars, cfg)
-
-        track_y = by + (38 if is_wide else 42)
-        bar_h = (48 if n_bars >= 3 else 56) if is_wide else (56 if n_bars >= 3 else 70)
-        bar_rad = cfg["pill_radius"]
-        d.rounded_rectangle([lx, track_y, lx + bar_max_w, track_y + bar_h], radius=bar_rad, fill=cfg["track_bg"])
-        fill_w = max(14, int(bar_max_w * (val / max_val) * grow))
-        if grow > 0.01:
-            d.rounded_rectangle([lx, track_y, lx + fill_w, track_y + bar_h], radius=bar_rad, fill=(*color, 255))
-
-        val_str = f"{shown_val:.2f} {unit_suffix}".strip() if val < 20 and (val % 1 != 0) else f"{int(round(shown_val)):,} {unit_suffix}".strip()
-        if is_wide:
-            d.text((lx + bar_max_w + 24, track_y + 4), val_str, font=f_val, fill=(*color, 255))
-        else:
-            d.text((lx, track_y + bar_h + 8), val_str, font=f_val, fill=(*color, 255))
-
-    # Overflow-proof Callout Banner (auto-wraps or scales cleanly inside box width — NEVER clips off screen!)
     callout_pill = str(beat.get("chart_callout", "")).strip().upper()
+    bottom_reserve = 92 if callout_pill else 28
+
+    if cstyle == "donut_versus" and 1 <= len(bars) <= 3:
+        # Side-by-side Radial Ring / Big-Stat Comparison Cards (zero outer box clutter!)
+        n_cards = len(bars)
+        gap = 34 if is_wide else 24
+        if is_wide:
+            cw = (box_w - gap * (n_cards - 1)) // n_cards
+            ch = box_h - bottom_reserve
+            for idx, b in enumerate(bars):
+                cx0 = margin_x + idx * (cw + gap)
+                cy0 = box_top
+                d.rounded_rectangle([cx0, cy0, cx0 + cw, cy0 + ch], radius=rad, fill=cfg["card_bg"], outline=cfg["card_outline"], width=3)
+                delay = 0.16 + idx * 0.28
+                grow = ease_out_cubic((t - delay) / 0.85)
+                val = float(b["value"])
+                shown = val * grow
+                color = _map_bar_color_to_theme(b.get("color"), idx, n_cards, cfg)
+
+                ring_r = min(112, (ch - 140) // 2)
+                rcx, rcy = cx0 + cw // 2, cy0 + 36 + ring_r
+                d.arc([rcx - ring_r, rcy - ring_r, rcx + ring_r, rcy + ring_r], start=135, end=405, fill=(*cfg["track_bg"][:3], 255), width=20)
+                sweep = 270.0 * min(1.0, (val / max_val) * grow)
+                if sweep > 2.0:
+                    d.arc([rcx - ring_r, rcy - ring_r, rcx + ring_r, rcy + ring_r], start=135, end=135 + sweep, fill=(*color, 255), width=20)
+
+                v_str = _format_chart_val(shown, val, unit_suffix)
+                f_v = _fit_single_line_font(d, v_str, 40, 22, ring_r * 2 - 44, bold=True, mono=True)
+                vw = int(d.textlength(v_str, font=f_v))
+                d.text((rcx - vw // 2, rcy - 20), v_str, font=f_v, fill=(255, 255, 255, 255))
+
+                f_lb = _font(25, bold=True)
+                lbl_lines = _wrap_text(d, str(b.get("label", "")).upper(), f_lb, cw - 44)[:2]
+                ly = rcy + ring_r + 24
+                for ll in lbl_lines:
+                    lw = int(d.textlength(ll, font=f_lb))
+                    d.text((rcx - lw // 2, ly), ll, font=f_lb, fill=(*color, 255))
+                    ly += 31
+        else:
+            # 9:16 stacked radial stat cards
+            ch = (box_h - bottom_reserve - gap * (n_cards - 1)) // n_cards
+            for idx, b in enumerate(bars):
+                cx0 = margin_x
+                cy0 = box_top + idx * (ch + gap)
+                d.rounded_rectangle([cx0, cy0, cx0 + box_w, cy0 + ch], radius=rad, fill=cfg["card_bg"], outline=cfg["card_outline"], width=3)
+                delay = 0.16 + idx * 0.28
+                grow = ease_out_cubic((t - delay) / 0.85)
+                val = float(b["value"])
+                shown = val * grow
+                color = _map_bar_color_to_theme(b.get("color"), idx, n_cards, cfg)
+                ring_r = min(92, (ch - 44) // 2)
+                rcx, rcy = cx0 + 44 + ring_r, cy0 + ch // 2
+                d.arc([rcx - ring_r, rcy - ring_r, rcx + ring_r, rcy + ring_r], start=135, end=405, fill=(*cfg["track_bg"][:3], 255), width=18)
+                sweep = 270.0 * min(1.0, (val / max_val) * grow)
+                if sweep > 2.0:
+                    d.arc([rcx - ring_r, rcy - ring_r, rcx + ring_r, rcy + ring_r], start=135, end=135 + sweep, fill=(*color, 255), width=18)
+                tx0 = rcx + ring_r + 36
+                v_str = _format_chart_val(shown, val, unit_suffix)
+                f_v = _fit_single_line_font(d, v_str, 44, 24, cx0 + box_w - tx0 - 30, bold=True, mono=True)
+                d.text((tx0, rcy - 52), v_str, font=f_v, fill=(*color, 255))
+                f_lb = _font(26, bold=True)
+                for li, ll in enumerate(_wrap_text(d, str(b.get("label", "")).upper(), f_lb, cx0 + box_w - tx0 - 30)[:2]):
+                    d.text((tx0, rcy + 4 + li * 31), ll, font=f_lb, fill=(234, 242, 252, 255))
+
+    elif cstyle == "vertical_columns":
+        # Classic Vertical Column Bar Chart with Y-axis gridlines & rising column value caps
+        d.rounded_rectangle([margin_x, box_top, w - margin_x, box_top + box_h], radius=rad, fill=cfg["card_bg"], outline=cfg["card_outline"], width=3)
+        plot_x0 = margin_x + (72 if is_wide else 52)
+        plot_x1 = w - margin_x - (72 if is_wide else 52)
+        plot_y0 = box_top + 66
+        plot_y1 = box_top + box_h - bottom_reserve - 78
+        plot_h = max(120, plot_y1 - plot_y0)
+
+        for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+            gy = int(plot_y1 - plot_h * frac)
+            d.line([(plot_x0, gy), (plot_x1, gy)], fill=(*cfg["border_line"], 95 if frac == 0 else 42), width=2 if frac == 0 else 1)
+
+        n_bars = max(1, len(bars))
+        slot_w = (plot_x1 - plot_x0) // n_bars
+        col_w = min(210 if is_wide else 180, max(64, int(slot_w * 0.46)))
+
+        for idx, b in enumerate(bars):
+            delay = 0.18 + idx * 0.28
+            grow = ease_out_cubic((t - delay) / 0.82)
+            val = float(b["value"])
+            shown = val * grow
+            color = _map_bar_color_to_theme(b.get("color"), idx, n_bars, cfg)
+            cx = plot_x0 + idx * slot_w + slot_w // 2
+            bh = max(10, int(plot_h * (val / max_val) * grow))
+            bx0, bx1 = cx - col_w // 2, cx + col_w // 2
+            d.rounded_rectangle([bx0, plot_y0, bx1, plot_y1], radius=cfg["pill_radius"], fill=(*cfg["track_bg"][:3], 135))
+            if grow > 0.01:
+                d.rounded_rectangle([bx0, plot_y1 - bh, bx1, plot_y1], radius=cfg["pill_radius"], fill=(*color, 255))
+                d.line([(bx0 + 4, plot_y1 - bh), (bx1 - 4, plot_y1 - bh)], fill=(255, 255, 255, 210), width=3)
+
+            v_str = _format_chart_val(shown, val, unit_suffix)
+            f_v = _fit_single_line_font(d, v_str, 34 if is_wide else 32, 20, slot_w - 16, bold=True, mono=True)
+            vw = int(d.textlength(v_str, font=f_v))
+            d.text((cx - vw // 2, max(box_top + 14, plot_y1 - bh - 44)), v_str, font=f_v, fill=(*color, 255))
+
+            f_lb = _font(23 if is_wide else 24, bold=True)
+            for li, ll in enumerate(_wrap_text(d, str(b.get("label", "")).upper(), f_lb, slot_w - 22)[:2]):
+                lw = int(d.textlength(ll, font=f_lb))
+                d.text((cx - lw // 2, plot_y1 + 14 + li * 28), ll, font=f_lb, fill=(230, 238, 248, 255))
+
+    elif cstyle == "trend_line" and len(bars) >= 2:
+        # Animated Trajectory / Slope Line Graph with shaded area polygon & pulsing data nodes!
+        d.rounded_rectangle([margin_x, box_top, w - margin_x, box_top + box_h], radius=rad, fill=cfg["card_bg"], outline=cfg["card_outline"], width=3)
+        plot_x0 = margin_x + (130 if is_wide else 95)
+        plot_x1 = w - margin_x - (130 if is_wide else 95)
+        plot_y0 = box_top + 78
+        plot_y1 = box_top + box_h - bottom_reserve - 82
+        plot_h = max(120, plot_y1 - plot_y0)
+
+        for frac in (0.0, 0.33, 0.66, 1.0):
+            gy = int(plot_y1 - plot_h * frac)
+            d.line([(plot_x0 - 24, gy), (plot_x1 + 24, gy)], fill=(*cfg["border_line"], 95 if frac == 0 else 40), width=2 if frac == 0 else 1)
+
+        n_pts = len(bars)
+        pts = []
+        for idx, b in enumerate(bars):
+            px = plot_x0 + int((plot_x1 - plot_x0) * (idx / max(1, n_pts - 1)))
+            py = int(plot_y1 - plot_h * (float(b["value"]) / max_val))
+            pts.append((px, py))
+
+        is_dropping = float(bars[-1]["value"]) < float(bars[0]["value"])
+        line_col = cfg["bar_danger"] if is_dropping else cfg["bar_primary"]
+        line_prog = ease_in_out_cubic((t - 0.18) / 0.95)
+
+        # Interpolate polyline up to line_prog
+        total_segs = n_pts - 1
+        scaled_p = line_prog * total_segs
+        drawn_pts = [pts[0]]
+        for s_idx in range(total_segs):
+            if scaled_p >= s_idx + 1:
+                drawn_pts.append(pts[s_idx + 1])
+            elif scaled_p > s_idx:
+                fr = scaled_p - s_idx
+                ix = int(pts[s_idx][0] + (pts[s_idx + 1][0] - pts[s_idx][0]) * fr)
+                iy = int(pts[s_idx][1] + (pts[s_idx + 1][1] - pts[s_idx][1]) * fr)
+                drawn_pts.append((ix, iy))
+
+        if len(drawn_pts) >= 2:
+            poly = [*drawn_pts, (drawn_pts[-1][0], plot_y1), (drawn_pts[0][0], plot_y1)]
+            d.polygon(poly, fill=(*line_col, 52))
+            d.line(drawn_pts, fill=(*line_col, 100), width=14)
+            d.line(drawn_pts, fill=(*line_col, 255), width=6)
+
+        slot_w = max(220, (plot_x1 - plot_x0) // max(1, n_pts - 1))
+        for idx, (pt, b) in enumerate(zip(pts, bars)):
+            node_vis = max(0.0, min(1.0, (line_prog * total_segs - idx + 0.85))) if idx > 0 else min(1.0, t / 0.25)
+            if node_vis <= 0.02:
+                continue
+            na = int(255 * node_vis)
+            ncol = _map_bar_color_to_theme(b.get("color"), idx, n_pts, cfg)
+            d.ellipse([pt[0] - 14, pt[1] - 14, pt[0] + 14, pt[1] + 14], fill=(*ncol, na), outline=(255, 255, 255, na), width=3)
+            val = float(b["value"])
+            v_str = _format_chart_val(val * node_vis, val, unit_suffix)
+            f_v = _fit_single_line_font(d, v_str, 34 if is_wide else 32, 20, slot_w, bold=True, mono=True)
+            vw = int(d.textlength(v_str, font=f_v))
+            d.text((pt[0] - vw // 2, max(box_top + 16, pt[1] - 54)), v_str, font=f_v, fill=(*ncol, na))
+
+            f_lb = _font(23 if is_wide else 24, bold=True)
+            for li, ll in enumerate(_wrap_text(d, str(b.get("label", "")).upper(), f_lb, min(360, slot_w - 16))[:2]):
+                lw = int(d.textlength(ll, font=f_lb))
+                lx_c = max(margin_x + 24, min(w - margin_x - lw - 24, pt[0] - lw // 2))
+                d.text((lx_c, plot_y1 + 16 + li * 28), ll, font=f_lb, fill=(230, 238, 248, na))
+
+    else:
+        # "horizontal_bars" — sleek horizontal progress comparison
+        d.rounded_rectangle([margin_x, box_top, w - margin_x, box_top + box_h], radius=rad, fill=cfg["card_bg"], outline=cfg["card_outline"], width=3)
+        for frac in (0.25, 0.5, 0.75):
+            gx = margin_x + 48 + int((box_w - (330 if is_wide else 96)) * frac)
+            d.line([(gx, box_top + 22), (gx, box_top + box_h - 110)], fill=(*cfg["border_line"], 38), width=1)
+
+        n_bars = max(1, len(bars))
+        f_lbl = _font(27 if is_wide else (30 if n_bars <= 2 else 27), bold=True)
+        f_val = _font(36 if is_wide else (40 if n_bars <= 2 else 34), bold=True, mono=True)
+        bar_max_w = box_w - (330 if is_wide else 96)
+        avail_rows_h = box_h - (120 if is_wide else 145)
+        row_step = int(avail_rows_h / max(2, n_bars))
+
+        for idx, b in enumerate(bars):
+            delay = 0.18 + idx * 0.28
+            grow = ease_out_cubic((t - delay) / 0.82)
+            val = float(b["value"])
+            shown_val = val * grow
+            by = box_top + (28 if is_wide else 36) + idx * row_step
+
+            lx = margin_x + 48
+            lbl_txt = str(b.get("label", "")).upper()
+            f_lbl_fit = _fit_single_line_font(d, lbl_txt, f_lbl.size, 20, box_w - 96, bold=True)
+            d.text((lx, by), lbl_txt, font=f_lbl_fit, fill=(230, 238, 248, 255))
+            color = _map_bar_color_to_theme(b.get("color"), idx, n_bars, cfg)
+
+            track_y = by + (38 if is_wide else 42)
+            bar_h = (48 if n_bars >= 3 else 56) if is_wide else (56 if n_bars >= 3 else 70)
+            bar_rad = cfg["pill_radius"]
+            d.rounded_rectangle([lx, track_y, lx + bar_max_w, track_y + bar_h], radius=bar_rad, fill=cfg["track_bg"])
+            fill_w = max(14, int(bar_max_w * (val / max_val) * grow))
+            if grow > 0.01:
+                d.rounded_rectangle([lx, track_y, lx + fill_w, track_y + bar_h], radius=bar_rad, fill=(*color, 255))
+
+            val_str = _format_chart_val(shown_val, val, unit_suffix)
+            if is_wide:
+                d.text((lx + bar_max_w + 24, track_y + 4), val_str, font=f_val, fill=(*color, 255))
+            else:
+                d.text((lx, track_y + bar_h + 8), val_str, font=f_val, fill=(*color, 255))
+
+    # Overflow-proof Callout Banner
     if callout_pill and t > 1.0:
         pa = int(255 * min(1.0, (t - 1.0) / 0.3))
         max_pill_text_w = box_w - 84
-        f_p = _font(28 if is_wide else 28, bold=True)
+        f_p = _font(27 if is_wide else 27, bold=True)
         p_lines = _wrap_text(d, callout_pill, f_p, max_pill_text_w)[:2]
-        line_h = 34
-        pill_h = 24 + len(p_lines) * line_h
+        line_h = 33
+        pill_h = 22 + len(p_lines) * line_h
         max_lw = max(int(d.textlength(pl, font=f_p)) for pl in p_lines)
         pill_w = min(box_w - 32, max_lw + 52)
         px0 = (w - pill_w) // 2
-        py = box_top + box_h - pill_h - 20
+        py = box_top + box_h - pill_h - 16
         d.rounded_rectangle(
             [px0, py, px0 + pill_w, py + pill_h],
             radius=cfg["pill_radius"],
@@ -732,7 +1080,7 @@ def _render_data_chart_frame(
         )
         for li, pl in enumerate(p_lines):
             lw = int(d.textlength(pl, font=f_p))
-            d.text(((w - lw) // 2, py + 10 + li * line_h), pl, font=f_p, fill=(255, 255, 255, pa))
+            d.text(((w - lw) // 2, py + 9 + li * line_h), pl, font=f_p, fill=(255, 255, 255, pa))
 
     return frame
 
@@ -1059,6 +1407,18 @@ def _nice_tick_step(max_val: float) -> float:
     return 10.0 * mag
 
 
+def _resolve_gauge_style(beat: dict, cfg: dict) -> str:
+    explicit = str(beat.get("gauge_style", "")).strip().lower()
+    if explicit in {"radial_dial", "horizontal_meter", "vertical_scale"}:
+        return explicit
+    unit = str(beat.get("unit", "")).strip().lower()
+    bid = int(beat.get("id", 0))
+    # True orbital/aviation altitude defaults nicely to vertical_scale on first occurrence, otherwise rotate all 3!
+    if unit in ("km", "ft", "m") and (bid % 3 == 0):
+        return "vertical_scale"
+    return ("radial_dial", "horizontal_meter", "vertical_scale")[(bid + cfg["variant"]) % 3]
+
+
 def _render_altitude_gauge_frame(
     t: float,
     p: float,
@@ -1070,24 +1430,26 @@ def _render_altitude_gauge_frame(
     cfg: dict,
 ) -> Image.Image:
     is_wide = w > h
+    base_themed = get_themed_base(w, h, cfg["theme_name"], cfg["variant"])
     if backdrop is not None:
-        base_scale = max((w * 1.14) / backdrop.width, (h * 1.14) / backdrop.height)
+        base_scale = max((w * 1.12) / backdrop.width, (h * 1.12) / backdrop.height)
         bsz = (int(backdrop.width * base_scale), int(backdrop.height * base_scale))
-        bck = ("backdrop_themed_blur", id(backdrop), bsz, cfg["theme_name"])
-        dark_blurred = _SCALED_CACHE.get(bck)
-        if dark_blurred is None:
-            tmp_bg = backdrop.resize(bsz, Image.Resampling.BILINEAR)
-            dimmed = ImageEnhance.Brightness(tmp_bg).enhance(0.30).filter(ImageFilter.GaussianBlur(radius=4)).convert("RGB")
+        bck = ("backdrop_themed_blur_v3", id(backdrop), bsz, cfg["theme_name"], cfg["variant"] % 6)
+        tinted = _SCALED_CACHE.get(bck)
+        if tinted is None:
+            tmp_bg = backdrop.resize(bsz, Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=6)).convert("RGB")
+            dimmed = ImageEnhance.Brightness(tmp_bg).enhance(0.42)
             tint_layer = Image.new("RGB", bsz, cfg["bg_active"])
-            dark_blurred = Image.blend(dimmed, tint_layer, 0.36)
-            _SCALED_CACHE[bck] = dark_blurred
-        cw = int(w / (1.0 + 0.08 * p))
-        ch = int(h / (1.0 + 0.08 * p))
-        cx0 = (dark_blurred.width - cw) // 2
-        cy0 = (dark_blurred.height - ch) // 2
-        frame = dark_blurred.crop((cx0, cy0, cx0 + cw, cy0 + ch)).resize((w, h), Image.Resampling.BILINEAR)
+            tinted = Image.blend(dimmed, tint_layer, 0.62)
+            _SCALED_CACHE[bck] = tinted
+        cw = int(w / (1.0 + 0.06 * p))
+        ch = int(h / (1.0 + 0.06 * p))
+        cx0 = (tinted.width - cw) // 2
+        cy0 = (tinted.height - ch) // 2
+        photo_layer = tinted.crop((cx0, cy0, cx0 + cw, cy0 + ch)).resize((w, h), Image.Resampling.BILINEAR)
+        frame = Image.blend(base_themed, photo_layer, 0.55)
     else:
-        frame = get_themed_base(w, h, cfg["theme_name"], cfg["variant"]).copy()
+        frame = base_themed.copy()
 
     _draw_top_header(frame, series_tag, beat.get("badge", ""), t, is_wide, cfg)
     d = ImageDraw.Draw(frame, "RGBA")
@@ -1098,7 +1460,163 @@ def _render_altitude_gauge_frame(
     actual_alt = float(beat.get("gauge_actual", danger_alt * 0.8))
     unit = str(beat.get("unit", "")).strip()
     safe_prefix, actual_prefix = _infer_gauge_labels(beat, cfg)
+    danger_txt = str(beat.get("danger_label", "CRITICAL FAILURE THRESHOLD")).upper()
 
+    is_positive_outcome = actual_alt >= safe_alt and actual_alt > danger_alt
+    start_val = danger_alt if is_positive_outcome else safe_alt
+    sweep_dur = min(2.1, max(1.15, float(beat.get("duration_sec", 5.0)) * 0.24))
+    drop_prog = ease_in_out_cubic((t - 0.35) / sweep_dur)
+    cur_val = start_val + (actual_alt - start_val) * drop_prog
+    if is_positive_outcome:
+        ind_col = (72, 232, 156)
+    else:
+        ind_col = cfg["bar_danger"] if cur_val <= danger_alt else cfg["bar_warn"]
+    val_fmt = f"{cur_val:.1f}" if (actual_alt < 10 and actual_alt % 1 != 0) else f"{int(round(cur_val))}"
+    act_txt = f"{actual_prefix}: {val_fmt} {unit}".strip()
+    safe_line_txt = f"{safe_prefix}: {int(round(safe_alt))} {unit}".strip()
+
+    gstyle = _resolve_gauge_style(beat, cfg)
+
+    if gstyle == "radial_dial":
+        # 180° Semicircular Precision Engineering / Risk Dial with Sweeping Needle!
+        cx = w // 2
+        cy = 560 if is_wide else 770
+        rad = 305 if is_wide else 340
+        bbox = [cx - rad, cy - rad, cx + rad, cy + rad]
+
+        # Base semicircular track (180° left -> 360° right)
+        d.arc(bbox, start=180, end=360, fill=(*cfg["track_bg"][:3], 235), width=36)
+        danger_deg = 180.0 + 180.0 * max(0.0, min(1.0, danger_alt / max_alt))
+        safe_deg = 180.0 + 180.0 * max(0.0, min(1.0, safe_alt / max_alt))
+        if is_positive_outcome:
+            act_deg_zone = 180.0 + 180.0 * max(0.0, min(1.0, cur_val / max_alt))
+            d.arc(bbox, start=180, end=act_deg_zone, fill=(46, 195, 132, 215), width=36)
+        else:
+            d.arc(bbox, start=180, end=danger_deg, fill=(*cfg["bar_danger"], 220), width=36)
+            if safe_deg < 360:
+                d.arc(bbox, start=safe_deg, end=360, fill=(68, 224, 150, 210), width=36)
+
+        # Rim ticks & numeric labels
+        f_tk = _font(22 if is_wide else 23, bold=True, mono=True)
+        tick_step = _nice_tick_step(max_alt)
+        tv = 0.0
+        while tv <= max_alt + 1e-6:
+            ang = math.radians(180.0 + 180.0 * min(1.0, tv / max_alt))
+            p_in = (cx + int((rad - 26) * math.cos(ang)), cy + int((rad - 26) * math.sin(ang)))
+            p_out = (cx + int((rad + 14) * math.cos(ang)), cy + int((rad + 14) * math.sin(ang)))
+            d.line([p_in, p_out], fill=(230, 240, 252, 220), width=3)
+            lbl_t = f"{int(round(tv))}"
+            tw = int(d.textlength(lbl_t, font=f_tk))
+            lx = cx + int((rad + 44) * math.cos(ang)) - tw // 2
+            ly = cy + int((rad + 44) * math.sin(ang)) - 14
+            d.text((lx, ly), lbl_t, font=f_tk, fill=(210, 226, 244, 235))
+            tv += tick_step
+
+        # Safe benchmark radial marker tick
+        s_ang = math.radians(safe_deg)
+        d.line(
+            [
+                (cx + int((rad - 36) * math.cos(s_ang)), cy + int((rad - 36) * math.sin(s_ang))),
+                (cx + int((rad + 22) * math.cos(s_ang)), cy + int((rad + 22) * math.sin(s_ang))),
+            ],
+            fill=(88, 242, 164, 255),
+            width=6,
+        )
+
+        # Sweeping needle pointer
+        cur_deg = 180.0 + 180.0 * max(0.0, min(1.0, cur_val / max_alt))
+        n_ang = math.radians(cur_deg)
+        tip = (cx + int((rad - 18) * math.cos(n_ang)), cy + int((rad - 18) * math.sin(n_ang)))
+        perp = n_ang + math.pi / 2
+        b1 = (cx + int(13 * math.cos(perp)), cy + int(13 * math.sin(perp)))
+        b2 = (cx - int(13 * math.cos(perp)), cy - int(13 * math.sin(perp)))
+        d.polygon([tip, b1, b2], fill=(*ind_col, 255))
+        d.ellipse([cx - 22, cy - 22, cx + 22, cy + 22], fill=(245, 248, 255, 255), outline=(*ind_col, 255), width=5)
+
+        # Digital readout card below dial hub + safe reference tag above
+        f_sf = _fit_single_line_font(d, safe_line_txt, 25, 17, w - 160, bold=True)
+        sfw = int(d.textlength(safe_line_txt, font=f_sf))
+        d.text(((w - sfw) // 2, cy - rad - (98 if is_wide else 104)), safe_line_txt, font=f_sf, fill=(115, 250, 180, 255))
+
+        card_w = min(w - 130, 880 if is_wide else 860)
+        cx0 = (w - card_w) // 2
+        cy0 = cy + 40
+        d.rounded_rectangle([cx0, cy0, cx0 + card_w, cy0 + 82], radius=cfg["pill_radius"] + 3, fill=cfg["card_bg"], outline=(*ind_col, 255), width=4)
+        f_act = _fit_single_line_font(d, act_txt, 32 if is_wide else 30, 18, card_w - 48, bold=True, mono=True)
+        aw = int(d.textlength(act_txt, font=f_act))
+        d.text(((w - aw) // 2, cy0 + 21), act_txt, font=f_act, fill=(*ind_col, 255))
+
+        f_dz = _fit_single_line_font(d, danger_txt, 23, 16, w - 140, bold=True, mono=True)
+        dw = int(d.textlength(danger_txt, font=f_dz))
+        d.text(((w - dw) // 2, cy0 + 102), danger_txt, font=f_dz, fill=(195, 255, 220, 245) if is_positive_outcome else (255, 185, 178, 245))
+        return frame
+
+    if gstyle == "horizontal_meter":
+        # Horizontal Structural Stress / Load Threshold Meter Bar!
+        pad_x = 180 if is_wide else 76
+        mx0, mx1 = pad_x, w - pad_x
+        mw = mx1 - mx0
+        my = 475 if is_wide else 690
+        bar_h = 66 if is_wide else 74
+
+        # Outer instrument panel card
+        panel_y0 = (210 if is_wide else 370)
+        panel_y1 = (815 if is_wide else 1105)
+        d.rounded_rectangle(
+            [pad_x - 48, panel_y0, mx1 + 48, panel_y1],
+            radius=cfg["pill_radius"] + 6,
+            fill=cfg["card_bg"],
+            outline=cfg["card_outline"],
+            width=3,
+        )
+
+        def val_to_x(val: float) -> int:
+            return int(mx0 + max(0.0, min(1.0, val / max_alt)) * mw)
+
+        d.rounded_rectangle([mx0, my, mx1, my + bar_h], radius=cfg["pill_radius"], fill=cfg["track_bg"])
+        xd = val_to_x(danger_alt)
+        xs = val_to_x(safe_alt)
+        xc = val_to_x(cur_val)
+
+        if is_positive_outcome:
+            d.rounded_rectangle([mx0, my, max(mx0 + 14, xc), my + bar_h], radius=cfg["pill_radius"], fill=(62, 214, 144, 235))
+        else:
+            d.rounded_rectangle([mx0, my, max(mx0 + 14, xd), my + bar_h], radius=cfg["pill_radius"], fill=(*cfg["bar_danger"], 95))
+            d.rounded_rectangle([mx0, my, max(mx0 + 14, xc), my + bar_h], radius=cfg["pill_radius"], fill=(*ind_col, 240))
+
+        # Scale ticks below track
+        f_tk = _font(22 if is_wide else 23, bold=True, mono=True)
+        tick_step = _nice_tick_step(max_alt)
+        tv = 0.0
+        while tv <= max_alt + 1e-6:
+            tx = val_to_x(tv)
+            d.line([(tx, my + bar_h), (tx, my + bar_h + 16)], fill=(205, 224, 244, 210), width=3)
+            tl = f"{int(round(tv))} {unit}".strip()
+            tw = int(d.textlength(tl, font=f_tk))
+            d.text((max(pad_x - 28, min(mx1 - tw + 28, tx - tw // 2)), my + bar_h + 24), tl, font=f_tk, fill=(195, 214, 236, 230))
+            tv += tick_step
+
+        # Top green safe benchmark flag
+        d.line([(xs, my - 56), (xs, my + bar_h)], fill=(86, 240, 162, 255), width=5)
+        f_sf = _fit_single_line_font(d, safe_line_txt, 26, 17, mw, bold=True)
+        sfw = int(d.textlength(safe_line_txt, font=f_sf))
+        sx_txt = max(mx0, min(mx1 - sfw, xs - sfw // 2))
+        d.text((sx_txt, my - 98), safe_line_txt, font=f_sf, fill=(115, 250, 180, 255))
+
+        # Animated actual pointer + prominent callout box below ticks
+        d.polygon([(xc, my - 6), (xc - 18, my - 34), (xc + 18, my - 34)], fill=(*ind_col, 255))
+        box_y = my + bar_h + 84
+        d.rounded_rectangle([mx0, box_y, mx1, box_y + 80], radius=cfg["pill_radius"] + 2, fill=(*cfg["bg_active"], 235), outline=(*ind_col, 255), width=4)
+        f_act = _fit_single_line_font(d, act_txt, 32 if is_wide else 29, 18, mw - 44, bold=True, mono=True)
+        aw = int(d.textlength(act_txt, font=f_act))
+        d.text(((w - aw) // 2, box_y + 20), act_txt, font=f_act, fill=(*ind_col, 255))
+
+        f_dz = _fit_single_line_font(d, danger_txt, 23, 16, mw, bold=True, mono=True)
+        dw = int(d.textlength(danger_txt, font=f_dz))
+        d.text(((w - dw) // 2, box_y + 102), danger_txt, font=f_dz, fill=(195, 255, 220, 245) if is_positive_outcome else (255, 178, 170, 245))
+        return frame
+
+    # "vertical_scale" — Clean vertical elevation / wind-tunnel scale
     gx = 400 if is_wide else 245
     gy0 = 172 if is_wide else 295
     gy1 = 870 if is_wide else 1205
@@ -1108,7 +1626,6 @@ def _render_altitude_gauge_frame(
     def val_to_y(val: float) -> int:
         return int(gy1 - max(0.0, min(1.0, val / max_alt)) * gh)
 
-    is_positive_outcome = actual_alt >= safe_alt and actual_alt > danger_alt
     y_danger = val_to_y(danger_alt)
     zone_col = (46, 185, 125) if is_positive_outcome else cfg["bar_danger"]
     zone_top = val_to_y(actual_alt) if is_positive_outcome else y_danger
@@ -1120,11 +1637,9 @@ def _render_altitude_gauge_frame(
         width=2,
     )
 
-    danger_txt = str(beat.get("danger_label", "CRITICAL FAILURE THRESHOLD")).upper()
     f_dz = _fit_single_line_font(d, danger_txt, 24 if is_wide else 24, 16, rx_end - gx - 64, bold=True, mono=True)
     d.text((gx + 40, gy1 - 46), danger_txt, font=f_dz, fill=(195, 255, 220, 245) if is_positive_outcome else (255, 165, 160, 245))
 
-    # Scale spine & clean auto-spaced ticks
     d.line([(gx, gy0), (gx, gy1)], fill=(215, 228, 245, 235), width=6)
     f_tick = _font(24 if is_wide else 25, bold=True, mono=True)
     tick_step = _nice_tick_step(max_alt)
@@ -1137,25 +1652,12 @@ def _render_altitude_gauge_frame(
         d.text((max(28, gx - 28 - tw), ty - 14), t_lbl, font=f_tick, fill=(200, 218, 238, 235))
         cur_t += tick_step
 
-    # Safe / benchmark line
     y_safe = val_to_y(safe_alt)
-    safe_line_txt = f"{safe_prefix}: {int(round(safe_alt))} {unit}".strip()
     f_safe = _fit_single_line_font(d, safe_line_txt, 27 if is_wide else 27, 17, rx_end - gx - 50, bold=True)
     d.line([(gx, y_safe), (rx_end, y_safe)], fill=(76, 232, 156, 235), width=5)
     d.text((gx + 34, y_safe - 40), safe_line_txt, font=f_safe, fill=(115, 250, 180, 255))
 
-    # Animated actual pointer
-    start_val = danger_alt if is_positive_outcome else safe_alt
-    drop_prog = ease_in_out_cubic((t - 0.35) / max(1.2, float(beat.get("duration_sec", 5.0)) * 0.58))
-    cur_val = start_val + (actual_alt - start_val) * drop_prog
     cy = val_to_y(cur_val)
-    if is_positive_outcome:
-        ind_col = (72, 232, 156)
-    else:
-        ind_col = cfg["bar_danger"] if cur_val <= danger_alt else cfg["bar_warn"]
-
-    val_fmt = f"{cur_val:.1f}" if (actual_alt < 10 and actual_alt % 1 != 0) else f"{int(round(cur_val))}"
-    act_txt = f"{actual_prefix}: {val_fmt} {unit}".strip()
     f_act = _fit_single_line_font(d, act_txt, 31 if is_wide else 30, 18, rx_end - gx - 104, bold=True, mono=True)
 
     d.polygon([(gx + 8, cy), (gx + 40, cy - 17), (gx + 40, cy + 17)], fill=(*ind_col, 255))
@@ -1288,11 +1790,12 @@ def _encode_frames_to_mp4(
     )
     proc = subprocess.Popen(
         [
-            ffmpeg_bin, "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+            ffmpeg_bin, "-nostdin", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
             "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
             "-an", *enc_flags, "-video_track_timescale", "15360", "-pix_fmt", "yuv420p", str(tmp_mp4),
         ],
         stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
@@ -1385,7 +1888,7 @@ def _worker_render_beat_task(
     return int(beat["id"])
 
 
-RENDERER_VERSION = "v2_themed_diagrams"
+RENDERER_VERSION = "v3_diverse_charts_layouts"
 
 
 def _beat_signature(beat: dict, arch_dir: Path, series_tag: str, aspect: str, visual_theme: str, variant_seed: int) -> str:
